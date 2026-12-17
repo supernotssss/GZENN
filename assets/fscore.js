@@ -81,9 +81,9 @@ const F = {"meta": {"formula": "F = 50 × (0.625×R + 0.375×C) × K", "method":
         '<td style="color:var(--muted)">'+c.old_hall+'</td>'+
         '<td style="font-size:11.5px;color:var(--muted)">'+c.hall_text+'</td>'+
         '<td>'+num(c.old_f)+'</td><td><b>'+num(c.new_f)+'</b></td>'+
-        '<td style="color:'+(c.delta>=0?'#7f7f7f':'#1a1a1a')+'">'+(c.delta>=0?'+':'')+c.delta.toFixed(2)+'</td>'+
+        '<td style="color:'+(c.delta>=0?'#16a34a':'#dc2626')+'">'+(c.delta>=0?'+':'')+c.delta.toFixed(2)+'</td>'+
         '<td>'+c.old_rank+'</td>'+
-        '<td>'+c.new_rank+' '+'<span style="font-size:11px;color:'+(up?'#7f7f7f':(dn?'#1a1a1a':'var(--muted)'))+'">'+arrow+'</span></td>'+
+        '<td>'+c.new_rank+' '+'<span style="font-size:11px;color:'+(up?'#16a34a':(dn?'#dc2626':'var(--muted)'))+'">'+arrow+'</span></td>'+
         '<td>'+num(c.dR_contrib)+'</td><td>'+num(c.dK_contrib)+'</td></tr>';
     });
     ch += '</tbody></table>'+

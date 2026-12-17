@@ -37,7 +37,7 @@ const I2B = {};
 RAW.meta.big4 && Object.entries(RAW.meta.big4).forEach(([b,ks])=>ks.forEach(k=>{
   const disp=Object.keys(DISP2ITEM).find(d=>DISP2ITEM[d]===k)||k; I2B[disp]=b;
 }));
-const CLR = {"燃气具":"#5c5c5c","暗装业务":"#4a4a4a","安防产品":"#2e2e2e","保险产品":"#6b6b6b","总业绩":"#111111","营业员端":"#111111","导购端":"#5a5a5a"};
+const CLR = {"燃气具":"#f59e0b","暗装业务":"#10b981","安防产品":"#6366f1","保险产品":"#ec4899","总业绩":"#2563eb","营业员端":"#2563eb","导购端":"#8b5cf6"};
 const MODE_TXT = {four:"四大类加权",eleven:"十一项加权",none:"总业绩·不加权"};
 const SUM = a => a.reduce((x,y)=>x+y,0);
 
@@ -154,10 +154,10 @@ function renderScope(){
   if(desc) desc.innerHTML="当前业务体系 <b>"+esc(state.side)+"</b>　·　期间 <b>"+esc(periodLabel())+
     "</b>　·　全部人员 <b>"+a.records+"</b> 条人员日记录；下方金额均按当前期间过滤。";
   const boxes=[
-    ["全部日期","all","#111111","含工作日、周六日、节假日全部业绩"],
-    ["仅工作日","work","#4a4a4a","周一至周五 − 节假日 + 调休周末"],
-    ["仅周六日","weekend","#5c5c5c","日历周六日 − 调休上班 6 天"],
-    ["节假日工作日","holiday","#6b6b6b","落在周一至周五的公共假期"]
+    ["全部日期","all","#2563eb","含工作日、周六日、节假日全部业绩"],
+    ["仅工作日","work","#10b981","周一至周五 − 节假日 + 调休周末"],
+    ["仅周六日","weekend","#f59e0b","日历周六日 − 调休上班 6 天"],
+    ["节假日工作日","holiday","#ec4899","落在周一至周五的公共假期"]
   ].map(x=>{
     const v=a[x[1]];
     return '<div class="scope-kpi" style="--sc:'+x[2]+'"><div class="lab">'+x[0]+'</div><div class="val num">'+fmtMoney(v)+
@@ -291,26 +291,26 @@ function renderKPI(){
   const xEff=AP&&AP.length?SUM(AP.map(p=>eff(p)))/AP.length:0;
   const items=[
     useExcel
-      ? [pl+"总业绩（Excel 口径 · 全厅）",fmtMoney(eAll.total),"全厅 "+eAll.headcount+" 人 · 源表「营业厅个人完成」","#111111"]
-      : [pl+"总业绩（全部日期）",fmtMoney(TOTAL),periodLabel()+" · "+state.side+" "+P.length+" 人","#111111"],
+      ? [pl+"总业绩（Excel 口径 · 全厅）",fmtMoney(eAll.total),"全厅 "+eAll.headcount+" 人 · 源表「营业厅个人完成」","#2563eb"]
+      : [pl+"总业绩（全部日期）",fmtMoney(TOTAL),periodLabel()+" · "+state.side+" "+P.length+" 人","#2563eb"],
     useExcel
-      ? [pl+"指标（D33 年度下达）",fmtMoney(eAll.target),"源表「营业厅个人完成」D33 合计（2185 万）","#2e2e2e"]
-      : [pl+"指标",fmtMoney(TARGET),"个人目标按期间折算","#2e2e2e"],
+      ? [pl+"指标（D33 年度下达）",fmtMoney(eAll.target),"源表「营业厅个人完成」D33 合计（2185 万）","#6366f1"]
+      : [pl+"指标",fmtMoney(TARGET),"个人目标按期间折算","#6366f1"],
     useExcel
-      ? ["完成率",fmtPct(eAll.completion),"Excel 业绩 ÷ D33 年度指标","#4a4a4a"]
-      : ["完成率",fmtPct(TARGET?TOTAL/TARGET:0),"业绩 ÷ 指标","#4a4a4a"],
+      ? ["完成率",fmtPct(eAll.completion),"Excel 业绩 ÷ D33 年度指标","#10b981"]
+      : ["完成率",fmtPct(TARGET?TOTAL/TARGET:0),"业绩 ÷ 指标","#10b981"],
     useExcel
-      ? ["人均劳效",fmtMoney(eAll.total/eAll.headcount),"Excel 总业绩 ÷ "+eAll.headcount+" 人","#5c5c5c"]
-      : ["人均劳效",fmtMoney(avg),"总业绩 ÷ "+P.length+" 人","#5c5c5c"],
+      ? ["人均劳效",fmtMoney(eAll.total/eAll.headcount),"Excel 总业绩 ÷ "+eAll.headcount+" 人","#f59e0b"]
+      : ["人均劳效",fmtMoney(avg),"总业绩 ÷ "+P.length+" 人","#f59e0b"],
     useExcel
-      ? ["人均日劳效",fmtMoney(eAll.total/xDays),"Excel 总业绩 ÷ "+xDays+" 出勤人天","#6b6b6b"]
-      : ["人均日劳效",fmtMoney(dayAvg),"总业绩 ÷ "+DAYS_TOTAL+" 出勤人天","#6b6b6b"],
+      ? ["人均日劳效",fmtMoney(eAll.total/xDays),"Excel 总业绩 ÷ "+xDays+" 出勤人天","#ec4899"]
+      : ["人均日劳效",fmtMoney(dayAvg),"总业绩 ÷ "+DAYS_TOTAL+" 出勤人天","#ec4899"],
     useExcel
-      ? ["当前口径日劳效",fmtMoney(xEff),MODE_TXT[state.mode]+" ÷ 全厅出勤天数","#5a5a5a"]
-      : ["当前口径日劳效",fmtMoney(effAvg),MODE_TXT[state.mode]+" ÷ 出勤天数","#5a5a5a"],
+      ? ["当前口径日劳效",fmtMoney(xEff),MODE_TXT[state.mode]+" ÷ 全厅出勤天数","#8b5cf6"]
+      : ["当前口径日劳效",fmtMoney(effAvg),MODE_TXT[state.mode]+" ÷ 出勤天数","#8b5cf6"],
     useExcel
-      ? ["全厅",eAll.headcount+" 人","Excel「营业厅个人完成」口径","#4a4a4a"]
-      : [state.side,P.length+" 人","全部日期统计 · 拆分见上方对比","#4a4a4a"]
+      ? ["全厅",eAll.headcount+" 人","Excel「营业厅个人完成」口径","#0ea5e9"]
+      : [state.side,P.length+" 人","全部日期统计 · 拆分见上方对比","#0ea5e9"]
   ];
   gid("kpis").innerHTML=items.map(([l,v,s,c])=>
     `<div class="kpi" style="--kc:${c}"><div class="lab">${l}</div><div class="val num">${v}</div><div class="sub">${s}</div></div>`).join("");
@@ -335,7 +335,7 @@ function renderStatus(){
   const el=gid("status");
   el.className="status"+(ok?"":" bad");
   el.innerHTML=`
-    <div class="st-item"><span class="k">业务体系</span><span class="v" style="color:${state.side==='导购端'?'#5a5a5a':'#111111'}">${state.side}</span></div>
+    <div class="st-item"><span class="k">业务体系</span><span class="v" style="color:${state.side==='导购端'?'#8b5cf6':'#2563eb'}">${state.side}</span></div>
     <div class="st-item"><span class="k">统计期间</span><span class="v">${periodLabel()}</span></div>
     <div class="st-item"><span class="k">计算口径</span><span class="v">${MODE_TXT[state.mode]}</span></div>
     <div class="st-item"><span class="k">业务划分</span><span class="v">${n?n+" 项业务":"不划分"}</span></div>
@@ -377,7 +377,7 @@ function wboxHTML(id,title,keys,dw,w,keysTotal){
   const s=SUM(keys.map(k=>+w[k]||0)), ok=Math.abs(s-1)<0.0005;
   return `<div class="wh"><span>${title}</span><small>黄色可编辑 · 单位 %</small></div>`+
     keys.map(k=>`<div class="wrow">
-      <span class="nm" title="${esc(k)}"><i style="background:${CLR[I2B[k]||k]||"#8a8a8a"}"></i>${esc(k)}</span>
+      <span class="nm" title="${esc(k)}"><i style="background:${CLR[I2B[k]||k]||"#94a3b8"}"></i>${esc(k)}</span>
       <span class="pct num">占比 ${fmtPct(dw[k],2)}</span>
       <input type="number" step="0.01" min="0" max="100" data-w="${id}" data-k="${esc(k)}" value="${((+w[k]||0)*100).toFixed(2)}" aria-label="${esc(k)}权重">
     </div>`).join("")+
@@ -419,14 +419,14 @@ function renderBizRank(){
   const subt = isDay() ? `该项日均 <b class="num">${fmtV(t/DAYS_TOTAL)}</b>　·　` : "";
   gid("bizDesc").innerHTML=
     `${esc(b)}　·　该项合计 <b class="num">${fmtMoney(t)}</b>　·　${subt}共 ${P.length} 人，按${isDay()?"日劳效":"业绩"}降序`;
-  gid("bizRank").innerHTML=rankHTML(r.sorted,p=>per(p,bizVal(p,b)),CLR[b]||"#111111",t,true);
+  gid("bizRank").innerHTML=rankHTML(r.sorted,p=>per(p,bizVal(p,b)),CLR[b]||"#2563eb",t,true);
 }
 function renderTotRank(){
   const r=ranks(P,p=>per(p,score(p))), t=SUM(P.map(p=>score(p)));
   const lab = (state.mode==="none"?"总业绩":MODE_TXT[state.mode]+"劳效") + (isDay()?"（日）":"");
   gid("totDesc").innerHTML=
     `${lab}　·　${isDay()?`日均合计 <b class="num">${fmtV(t/DAYS_TOTAL)}</b>`:`合计 <b class="num">${fmtMoney(t)}</b>`}　·　按当前口径实时计算`;
-  gid("totRank").innerHTML=rankHTML(r.sorted,p=>per(p,score(p)),"#111111",t,true);
+  gid("totRank").innerHTML=rankHTML(r.sorted,p=>per(p,score(p)),"#2563eb",t,true);
 }
 function renderBig4(){
   gid("big4").innerHTML=BIG4.map(k=>{
@@ -453,7 +453,7 @@ function renderDayRank(){
   const avgDays=Math.round(DAYS_TOTAL/P.length);
   gid("dDesc").innerHTML=
     `日劳效 = 当前口径劳效 ÷ 出勤天数　·　口径 ${MODE_TXT[state.mode]}　·　全员 ${avgDays} 天出勤　·　人均日劳效 <b class="num">${fmtMoney(t/P.length)}</b>`;
-  gid("dayRank").innerHTML=rankHTML(r.sorted,p=>eff(p),"#5a5a5a",t,false);
+  gid("dayRank").innerHTML=rankHTML(r.sorted,p=>eff(p),"#8b5cf6",t,false);
   gid("dCmp").innerHTML=
     `<thead><tr><th>姓名</th><th>月劳效</th><th>出勤</th><th>日劳效</th></tr></thead><tbody>`+
     r.sorted.map(p=>`<tr><td>${esc(p.name)}</td>
@@ -472,11 +472,11 @@ function renderCharts(){
     const large=frac>0.5?1:0;
     const p=(rad,ang)=>[cx+rad*Math.cos(ang),cy+rad*Math.sin(ang)];
     const [x0,y0]=p(R,a0),[x1,y1]=p(R,a1),[x2,y2]=p(r,a1),[x3,y3]=p(r,a0);
-    paths+=`<path d="M${x0} ${y0} A${R} ${R} 0 ${large} 1 ${x1} ${y1} L${x2} ${y2} A${r} ${r} 0 ${large} 0 ${x3} ${y3} Z" fill="${CLR[k]}" stroke="#ffffff" stroke-width="2"/>`;
+    paths+=`<path d="M${x0} ${y0} A${R} ${R} 0 ${large} 1 ${x1} ${y1} L${x2} ${y2} A${r} ${r} 0 ${large} 0 ${x3} ${y3} Z" fill="${CLR[k]}" stroke="#fff" stroke-width="2"/>`;
   });
   gid("donut").innerHTML=paths+
-    `     <text x="85" y="80" text-anchor="middle" font-size="11" fill="#4a4a4a">${periodLabel()}业绩</text>
-     <text x="85" y="99" text-anchor="middle" font-size="15" font-weight="700" fill="#111111">${(TOTAL/10000).toFixed(1)} 万</text>`;
+    `     <text x="85" y="80" text-anchor="middle" font-size="11" fill="#64748b">${periodLabel()}业绩</text>
+     <text x="85" y="99" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">${(TOTAL/10000).toFixed(1)} 万</text>`;
   gid("legend").innerHTML=BIG4.map(k=>
     `<div class="li"><i style="background:${CLR[k]}"></i><span class="n">${k}</span>
      <span class="v num">${fmtPct(bizTotal(k)/TOTAL)}</span></div>`).join("");
@@ -486,8 +486,8 @@ function renderCharts(){
   gid("cmp").innerHTML=
     `<thead><tr><th>名次</th>${modes.map(m=>`<th class="${m===state.mode?"on":""}">${MODE_TXT[m]} ${m===state.mode?"（当前）":""}</th>`).join("")}</tr></thead><tbody>`+
     Array.from({length:Math.max(5,...top.map(t=>t.length))},(_,i)=>`<tr><td>${i+1}</td>${modes.map((m,j)=> top[j][i]?
-      `<td class="${m===state.mode?"cur":""}">${esc(top[j][i].name)} <span style="color:#8a8a8a;font-size:11px" class="num">${fmtV(per(top[j][i],score(top[j][i],m)))}</span></td>`
-      :`<td class="${m===state.mode?"cur":""}" style="color:#d4d4d4">—</td>`).join("")}</tr>`).join("")+
+      `<td class="${m===state.mode?"cur":""}">${esc(top[j][i].name)} <span style="color:#94a3b8;font-size:11px" class="num">${fmtV(per(top[j][i],score(top[j][i],m)))}</span></td>`
+      :`<td class="${m===state.mode?"cur":""}" style="color:#cbd5e1">—</td>`).join("")}</tr>`).join("")+
     `</tbody>`;
 }
 

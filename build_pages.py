@@ -267,13 +267,16 @@ def make_page(fname, title, head_html, body_cards, inline=''):
     io.open(fname, 'w', encoding='utf-8', newline='\n').write(html)
     print('written', fname, len(html))
 
-# ---------- 6.9 黑白主题：构建期灰阶化 ----------
-# 目标：整站呈现黑白系列、简约专业。
+# ---------- 6.9 黑白主题：构建期灰阶化（可开关，默认关闭） ----------
+# 2026-12-17：用户要求看板恢复原有彩色风格 → GRAY_THEME = False，灰阶管线整体旁路，
+# 产物直接沿用母版彩色。置 True 可随时重新启用（母版始终保留彩色，切换无损）。
 # 做法：把 CSS 与所有内联色（--kc 等）统一转换为灰阶：
 #   1) 关键色按 GRAY_OVERRIDE 定向映射（品牌色 → 近黑，语义色 → 不同灰阶，保留层级）
 #   2) 其余 hex 一律按亮度转灰（保证零残留彩色）
 #   3) rgba() 的 RGB 分量同样转灰，保留透明度
 import re as _re
+
+GRAY_THEME = False
 
 GRAY_OVERRIDE = {
     # 品牌蓝 → 近黑（主色/深色/浅色）
@@ -312,8 +315,8 @@ def _hex_to_gray(h):
 
 
 def to_gray(text):
-    """把文本中的彩色 hex / rgba 转为灰阶"""
-    if not text:
+    """把文本中的彩色 hex / rgba 转为灰阶；GRAY_THEME 关闭时原样返回（彩色模式）"""
+    if not GRAY_THEME or not text:
         return text
 
     def sub_hex(m):

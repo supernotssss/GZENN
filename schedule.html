@@ -25,7 +25,7 @@
       <a href="notes.html">说明</a>
   </div>
   <span class="nav-gap"></span>
-  <button class="btn sm" id="gxpEntryNav" type="button" style="color:#353535;font-weight:700">👥 用户端 / 管理端</button>
+  <button class="btn sm" id="gxpEntryNav" type="button" style="color:#0f766e;font-weight:700">👥 用户端 / 管理端</button>
 </div></nav>
 <header class="pagehead"><div class="wrap">
   <h1>排班看板</h1>
@@ -153,12 +153,12 @@
     var hallCount = Object.keys(halls).length;
     var shifts = Object.keys(sum.byShift).map(function(k){ return k+' '+sum.byShift[k]; }).join(' · ') || '—';
     var items = [
-      ['当日在岗', sum.onDuty+' 人', rows.length+' 条排班记录', '#111111'],
-      ['当日休息', sum.rest+' 人', '班次为「休息」', '#8a8a8a'],
-      ['在岗营业厅', hallCount+' 个', '曙光路 / 狮岭 / 凤凰南', '#4a4a4a'],
-      ['班次分布', shifts, '全员班次构成', '#5c5c5c'],
-      ['待审核', sum.pending+' 条', '需管理员审核', '#6b6b6b'],
-      ['排班数据日', S.dates().length+' 天', S.state.source==='cloud'?'云端 hall_schedules':'本地浏览器数据', '#2e2e2e']
+      ['当日在岗', sum.onDuty+' 人', rows.length+' 条排班记录', '#2563eb'],
+      ['当日休息', sum.rest+' 人', '班次为「休息」', '#94a3b8'],
+      ['在岗营业厅', hallCount+' 个', '曙光路 / 狮岭 / 凤凰南', '#10b981'],
+      ['班次分布', shifts, '全员班次构成', '#f59e0b'],
+      ['待审核', sum.pending+' 条', '需管理员审核', '#ec4899'],
+      ['排班数据日', S.dates().length+' 天', S.state.source==='cloud'?'云端 hall_schedules':'本地浏览器数据', '#6366f1']
     ];
     kpiBox.innerHTML = items.map(function(it){
       return '<div class="kpi" style="--kc:'+it[3]+'"><div class="lab">'+esc(it[0])+'</div><div class="val num">'+esc(it[1])+'</div><div class="sub">'+esc(it[2])+'</div></div>';
