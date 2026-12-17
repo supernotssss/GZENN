@@ -25,8 +25,10 @@
   ];
   var METRICS = [
     ['total', '总业绩', 'money', '全部日期口径'],
-    ['target', '指标', 'money', '个人目标按期间折算'],
+    ['target', '指标', 'money', '2026年指标（公司下达）'],
+    ['selfTarget', '自驱指标', 'money', '12个月月度目标累加'],
     ['completion', '完成率', 'pct', '业绩 ÷ 指标'],
+    ['selfCompletion', '自驱完成率', 'pct', '业绩 ÷ 自驱指标'],
     ['avgPerf', '人均劳效', 'money', '总业绩 ÷ 人数'],
     ['avgDaily', '人均日劳效', 'money', '总业绩 ÷ 出勤人天'],
     ['effDaily', '当前口径日劳效', 'money', '加权劳效 ÷ 出勤天数']

@@ -5,8 +5,16 @@
  *   - server/server.js 的 /api/v1/summary 后端计算（读 snapshot.json）
  *   - 浏览器离线降级（构建脚本把本文件注入 assets/summary-core.js，
  *     前端 window.GZXA_SUMMARY 使用同一份实现）
- * 六项指标：总业绩 / 指标 / 完成率 / 人均劳效 / 人均日劳效 / 当前口径日劳效
+ * 七项指标：总业绩 / 指标 / 自驱指标 / 完成率 / 人均劳效 / 人均日劳效 / 当前口径日劳效
  * 三板块：全厅（营业员端+导购端）/ 仅营业员 / 导购
+ *
+ * 两套指标口径（2026-12-17 修正）：
+ *   target      「指标」    = 源表「营业厅个人完成」C 列「2026年指标」（公司下达年度指标）
+ *                           全厅合计 22,870,000 元 = 2287 万（源表小计行自标「合计（2185）」）
+ *   selfTarget  「自驱指标」= 12 个月「X月目标」列之和（团队自行分解的月度目标累加）
+ *                           全厅合计 25,484,200 元 = 2548 万
+ *   历史错误：RAW.targets 的 6~11 月曾被日更脚本写成实际业绩，导致「指标」只剩 1495 万；
+ *   现已修正为源表 X月目标列，并新增 annualTargets 承载年度指标。
  * ============================================================ */
 (function (root, factory) {
   const api = factory();
@@ -51,15 +59,15 @@
     if (gran === 'all') return SUM(Object.values(t));
     if (gran === 'month') return t[+period.slice(5, 7)] || 0;
     if (gran === 'quarter' || gran === 'half') {
-      const q = period.slice(6);
+      // 期间标识形如 '2026-Q1' / '2026-H1'：季度取 'Q' + 数字，半年度取 'H1'/'H2'
+      const tail = period.slice(5);          // 'Q1' / 'H1' / 'H2'
       let months = [];
-      if (gran === 'quarter') { const n = +q; months = [(n - 1) * 3 + 1, (n - 1) * 3 + 2, (n - 1) * 3 + 3]; }
-      else { months = q === 'H1' ? [1, 2, 3, 4, 5, 6] : [7, 8, 9, 10, 11, 12]; }
+      if (gran === 'quarter') { const n = +tail.slice(1); months = [(n - 1) * 3 + 1, (n - 1) * 3 + 2, (n - 1) * 3 + 3]; }
+      else { months = tail === 'H1' ? [1, 2, 3, 4, 5, 6] : [7, 8, 9, 10, 11, 12]; }
       const y = +period.slice(0, 4);
       if (y !== 2026) return 0;
       return SUM(months.map(m => t[m] || 0));
-    }
-    const p0 = gran === 'week' ? period : period.slice(0, 7);
+    }    const p0 = gran === 'week' ? period : period.slice(0, 7);
     const days = allPeriods(RAW, gran === 'week' ? 'week' : 'day')
       .filter(k => gran === 'week' ? k === p0 : (k.slice(0, 7) === p0));
     const month = gran === 'week'
@@ -92,6 +100,38 @@
     return o;
   }
 
+  /**
+   * 「指标」口径（源表「营业厅个人完成」）
+   *   RAW.annualTargets[name] = { year: <2026年指标>, q: {Q1..Q4} }
+   *   - 全期（gran='all'）→ 年度指标：公司/厅里下达的「2026年指标」
+   *     全厅合计 22,870,000 元 = 2287 万（源表小计行 C18）
+   *   - 季度/半年 → 该期对应的年度指标季度分解之和
+   *   - 月/周/日 → 该期对应的月度目标（源表「X月目标」列）折算
+   * 「自驱指标」= 12 个月「X月目标」列之和（团队自行分解后累加），全厅 25,484,200 元 = 2548 万
+   */
+  function annualTargetFor(RAW, name, period, gran) {
+    const a = (RAW.annualTargets || {})[name];
+    if (!a) return 0;
+    if (gran === 'all') return Number(a.year) || 0;
+    if (gran === 'quarter' || gran === 'half') {
+      // 期间标识形如 '2026-Q1' / '2026-H1'：季度取 'Q' + 数字，半年度取 'H1'/'H2'
+      const tail = period.slice(5);          // 'Q1' / 'H1' / 'H2'
+      let qs;
+      if (gran === 'quarter') qs = [tail];
+      else qs = (tail === 'H1') ? ['Q1', 'Q2'] : ['Q3', 'Q4'];
+      return SUM(qs.map(k => Number((a.q || {})[k]) || 0));
+    }
+    // 月/周/日：回落到月度目标口径
+    return targetFor(RAW, name, period, gran);
+  }
+
+  /** 「自驱指标」：12 个月月度目标之和（全期），子期间按月度目标折算 */
+  function selfTargetFor(RAW, name, period, gran) {
+    const t = RAW.targets[name] || {};
+    if (gran === 'all') return SUM(Object.values(t));
+    return targetFor(RAW, name, period, gran);
+  }
+
   function buildPeople(RAW, side, gran, period) {
     const items = RAW.meta.items, big4 = RAW.meta.big4;
     return RAW.people
@@ -106,7 +146,8 @@
         const total = Math.round(SUM(items.map(k => it[k])) * 100) / 100;
         return {
           name: p.name, side: p.side, total,
-          target: Math.round(targetFor(RAW, p.name, period, gran)),
+          target: Math.round(annualTargetFor(RAW, p.name, period, gran)),
+          selfTarget: Math.round(selfTargetFor(RAW, p.name, period, gran)),
           days: ds.length, big4: b4, items: it
         };
       });
@@ -125,6 +166,7 @@
     const P = buildPeople(RAW, side, gran, period);
     const TOTAL = SUM(P.map(p => p.total));
     const TARGET = SUM(P.map(p => p.target));
+    const SELF_TARGET = SUM(P.map(p => p.selfTarget));
     const DAYS = SUM(P.map(p => p.days));
     const n = P.length;
     const effAvg = n ? SUM(P.map(p => scoreOf(p, mode, weightsOverride) / (p.days || 1))) / n : 0;
@@ -133,7 +175,9 @@
       headcount: n,
       total: Math.round(TOTAL * 100) / 100,
       target: Math.round(TARGET * 100) / 100,
+      selfTarget: Math.round(SELF_TARGET * 100) / 100,
       completion: TARGET ? Math.round(TOTAL / TARGET * 10000) / 10000 : 0,
+      selfCompletion: SELF_TARGET ? Math.round(TOTAL / SELF_TARGET * 10000) / 10000 : 0,
       avgPerf: n ? Math.round(TOTAL / n * 100) / 100 : 0,
       avgDaily: DAYS ? Math.round(TOTAL / DAYS * 100) / 100 : 0,
       effDaily: Math.round(effAvg * 100) / 100,
@@ -162,6 +206,7 @@
       .concat(buildPeople(RAW, '导购端', gran, period));
     const allTotal = SUM(allP.map(p => p.total));
     const allTarget = SUM(allP.map(p => p.target));
+    const allSelfTarget = SUM(allP.map(p => p.selfTarget));
     const allDays = SUM(allP.map(p => p.days));
     const allEff = allP.length ? SUM(allP.map(p => scoreOf(p, mode, weights) / (p.days || 1))) / allP.length : 0;
     const all = {
@@ -169,7 +214,9 @@
       headcount: allP.length,
       total: Math.round(allTotal * 100) / 100,
       target: Math.round(allTarget * 100) / 100,
+      selfTarget: Math.round(allSelfTarget * 100) / 100,
       completion: allTarget ? Math.round(allTotal / allTarget * 10000) / 10000 : 0,
+      selfCompletion: allSelfTarget ? Math.round(allTotal / allSelfTarget * 10000) / 10000 : 0,
       avgPerf: allP.length ? Math.round(allTotal / allP.length * 100) / 100 : 0,
       avgDaily: allDays ? Math.round(allTotal / allDays * 100) / 100 : 0,
       effDaily: Math.round(allEff * 100) / 100,
@@ -194,5 +241,5 @@
     };
   }
 
-  return { compute, computeSide, buildPeople, defaultWeights, periodOf, allPeriods, targetFor, isoWeek, SUM };
+  return { compute, computeSide, buildPeople, defaultWeights, periodOf, allPeriods, targetFor, annualTargetFor, selfTargetFor, isoWeek, SUM };
 });

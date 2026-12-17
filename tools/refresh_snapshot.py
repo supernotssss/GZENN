@@ -125,6 +125,25 @@ def main():
             continue
         targets.setdefault(nm, {})[str(t.get('month'))] = float(t.get('target') or 0)
 
+    # ---- 年度指标映射（源表「营业厅个人完成」C 列「2026年指标」+ 季度分解）----
+    annual_rows = rest_get('hall_annual_target',
+                            'select=person_name,year,annual_target,q1_target,q2_target,q3_target,q4_target')
+    print('  hall_annual_target:', len(annual_rows), '行')
+    annual_targets = {}
+    for a in annual_rows:
+        nm = a.get('person_name')
+        if not nm:
+            continue
+        annual_targets[nm] = {
+            'year': float(a.get('annual_target') or 0),
+            'q': {
+                'Q1': float(a.get('q1_target') or 0),
+                'Q2': float(a.get('q2_target') or 0),
+                'Q3': float(a.get('q3_target') or 0),
+                'Q4': float(a.get('q4_target') or 0),
+            },
+        }
+
     start, end = min(all_dates), max(all_dates)
     # workdays 仅用于说明文案（engine.js:660），口径 = 有记录的工作日日期数
     workdays = len([d for d in all_dates if datetime.date.fromisoformat(d).weekday() < 5])
@@ -158,11 +177,11 @@ def main():
             continue
         people.append({'name': name, 'side': p['side'], 'days': days})
 
-    new_raw = {'meta': meta, 'targets': targets, 'people': people}
+    new_raw = {'meta': meta, 'targets': targets, 'annualTargets': annual_targets, 'people': people}
 
     print('')
-    print('新快照：%s ~ %s | 工作日 %d | 人数 %d | 指标人数 %d'
-          % (meta['start'], meta['end'], meta['workdays'], len(people), len(targets)))
+    print('新快照：%s ~ %s | 工作日 %d | 人数 %d | 月度指标人数 %d | 年度指标人数 %d'
+          % (meta['start'], meta['end'], meta['workdays'], len(people), len(targets), len(annual_targets)))
     print('  旧快照：%s ~ %s | 工作日 %d | 人数 %d'
           % (old_meta.get('start'), old_meta.get('end'), old_meta.get('workdays'), len(old['people'])))
     if merged_extras:
@@ -171,6 +190,12 @@ def main():
     tot = sum(sum(d['v']) for p in people for d in p['days'])
     tot_old = sum(sum(d['v']) for p in old['people'] for d in p['days'])
     print('  全期业绩合计：新 %.2f / 旧 %.2f（差 %.2f）' % (tot, tot_old, tot - tot_old))
+    print('  年度指标（2026年指标）合计：%.2f 元 = %.1f 万'
+          % (sum(a['year'] for a in annual_targets.values()),
+             sum(a['year'] for a in annual_targets.values()) / 10000))
+    print('  自驱指标（12个月目标之和）合计：%.2f 元 = %.1f 万'
+          % (sum(sum(v.values()) for v in targets.values()),
+             sum(sum(v.values()) for v in targets.values()) / 10000))
 
     if not APPLY:
         print('')

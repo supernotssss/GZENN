@@ -11,7 +11,8 @@
     "check": "node _check/check.js",
     "check:schedule": "node _check/check_schedule.js",
     "check:admin": "node _check/check_admin.js",
-    "verify": "node _check/check.js && node _check/check_schedule.js && node _check/check_admin.js",
+    "check:summary": "node _check/check_summary.js",
+    "verify": "node _check/check.js && node _check/check_schedule.js && node _check/check_admin.js && node _check/check_summary.js",
     "import:excel": "node tools/import_excel_to_db.js",
     "verify:excel": "node tools/verify_excel_vs_db.js"
   },

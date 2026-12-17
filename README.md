@@ -75,6 +75,29 @@ tools/verify_excel_vs_db.js ──逐字段比对──▶ 一致性报告
 - **`hall_monthly_target` 被压平为"保险目标"单值**，源表同格还有 12 个业务项目标与合计 → 6~12 月与源表已发生口径漂移（实测一致率 48%），需人工核对。
 - 手工百分号编码中文过滤参数会查不到数据（`person_name=eq.%E9%AB%A5...`），请用 `curl --data-urlencode`。
 
+## 4.1 两套指标口径（2026-12-17 修正）
+
+看板上有两个不同的「指标」，数值不同、用途不同，**不要混用**：
+
+| 名称 | 口径 | 来源 | 全厅值 |
+|---|---|---|---|
+| **指标** | 公司/厅里下达的年度指标 | 源表「营业厅个人完成」C 列「2026年指标」（+ D/E/F/G 季度分解） | **¥22,870,000**（2287 万） |
+| **自驱指标** | 团队自行分解的月度目标累加 | 源表每月「X月目标」列，12 个月求和 | **¥25,484,200**（2548 万） |
+
+对应完成率：完成率 = 业绩 ÷ 指标；自驱完成率 = 业绩 ÷ 自驱指标。
+
+**历史缺陷（已修复）**：`build_efficiency_data.py` 的 `MONTH_COL` 曾指向分项列而非「X月目标」列，
+导致日更把 6~11 月的指标写成实际业绩，全厅指标只剩 1,494 万。已修正列号（1:8 … 12:173），
+并在日更链路前接入**指标口径闸门** `tools/verify_targets.py`（云端与源表不一致即中止写入）。
+
+口径校验：
+```bash
+python tools/verify_targets.py --xlsx "<源工作簿>"          # 只校验（不一致返回码 2）
+python tools/verify_targets.py --xlsx "<源工作簿>" --repair # 校验并修复云端
+```
+
+> 源表自身存在一处口径差：季度指标合计 22,570,000 ≠ 年度指标 22,870,000（差 30 万 = 卢小慧的年指标，其季度指标为 0），非计算错误。
+
 ## 5. 环境变量
 
 见 `.env.example`。要点：
@@ -133,8 +156,10 @@ python tools/predict_schedule.py --date 2026-12-19
 │   ├── import_excel_to_db.js   Excel → 云数据库 upsert 载荷（支持 --apply）
 │   ├── verify_excel_vs_db.js   Excel ↔ 云数据库逐字段一致性校验
 │   ├── refresh_snapshot.py     云库 → 内嵌快照回灌（刷新母版 RAW + assets/snapshot.json）
-│   └── predict_schedule.py     明日排班自动预测（同星期几众数 + 容量修正）
-├── _check/                     jsdom 全站校验（check / check_schedule / check_admin）
+│   ├── predict_schedule.py     明日排班自动预测（同星期几众数 + 容量修正）
+│   ├── verify_targets.py       指标口径闸门：云端月度指标 vs 源表权威值逐行校验
+│   └── fix_monthly_target.py   从源表重建「X月目标」并回灌云端
+├── _check/                     jsdom 全站校验（check / check_schedule / check_admin / check_summary）
 ├── _archive/                   母版与历史归档
 ├── schema.sql / baas_schema_postgres.sql   表结构（MySQL 版 / Postgres 版）
 ├── openapi.json                接口契约草案（注意：线上实际数据通道是 PostgREST，非 /api/v1）
