@@ -54,7 +54,11 @@ SHEET_SCHED = '排班表'        # 营业厅归属
 SHEET_INS = '保险完成情况'     # 班次标记
 
 # 「保险完成情况」的班次标记词表（实测全年：休/C/白云/导购/培训/换表）
-SHIFT_TOKENS = {'休', 'C', '白云', '导购', '培训', '换表', '白云C'}
+# 2026-12-17 补充：管理员实际排班使用 A/B/C/D 班次字母（源表当时只标注了 C）
+SHIFT_TOKENS = {'休', 'A', 'B', 'C', 'D', '白云', '导购', '培训', '换表', '白云C'}
+
+# 人工补充排班文件（优先级高于源工作簿）
+OVERRIDES = os.path.join(ROOT, 'data', 'schedule_overrides.json')
 
 # 营业厅 → hall_code
 HALL_MAP = {
@@ -187,6 +191,39 @@ def extract(xlsx_path):
                 'attendance_status': att,
             }
 
+    # ---- 人工补充排班（覆盖源表同日期同人的记录）----
+    override_meta = []
+    if os.path.isfile(OVERRIDES):
+        ov = json.load(io.open(OVERRIDES, encoding='utf-8'))
+        for day, blk in ov.items():
+            if not isinstance(blk, dict) or day.startswith('_'):
+                continue
+            rows = blk.get('rows') or []
+            for it in rows:
+                nm = str(it.get('person_name') or '').strip()
+                if not nm:
+                    continue
+                key = (day, nm)
+                hall_code = it.get('hall_code') or ''
+                hall_name = it.get('hall_name') or ''
+                shift = it.get('shift_code') or '全天'
+                att = 0 if shift in ('休', '休息') else 1
+                merged[key] = {
+                    'work_date': day,
+                    'person_name': nm,
+                    'hall_code': '' if att == 0 else hall_code,
+                    'hall_name': '' if att == 0 else hall_name,
+                    'hall_raw': hall_name,
+                    'shift_code': shift,
+                    'attendance_status': att,
+                    'source': '人工补充',
+                    'tentative': bool(it.get('tentative')),
+                    'remark': it.get('remark') or '',
+                }
+            override_meta.append({'date': day, 'rows': len(rows),
+                                   'source': blk.get('source') or '人工补充',
+                                   'tentative': sum(1 for x in rows if x.get('tentative'))})
+
     # 只保留营业厅归属与班次都明确的日期（源表「排班表」覆盖到 12-16）
     rows_out = []
     for (day, name), v in sorted(merged.items()):
@@ -211,6 +248,7 @@ def extract(xlsx_path):
                  '未标记日期视为「全天」。「排班表」覆盖到 %s，「保险完成情况」班次覆盖到 %s，'
                  '之后需由管理员排班或系统预测。'
                  % (days[-1] if days else '-', shift_days[-1] if shift_days else '-')),
+        'overrides': override_meta,
         'generated_at': None,
     }
     return rows_out, meta

@@ -154,6 +154,20 @@ CSS += '''
 .sch-shift[data-sh="早班"]{background:#e7f7f0;color:#047857}
 .sch-shift[data-sh="晚班"]{background:#fdf2e3;color:#b45309}
 .sch-shift[data-sh="休息"]{background:#f1f5f9;color:#64748b}
+/* 源表真实班次（2026-12-17）*/
+.sch-shift[data-sh="C"]{background:#fdeee8;color:#c2410c}
+.sch-shift[data-sh="白云"]{background:#eaf4ff;color:#1d4ed8}
+.sch-shift[data-sh="白云C"]{background:#eaf4ff;color:#1d4ed8}
+.sch-shift[data-sh="导购"]{background:#f3ecff;color:#6d28d9}
+.sch-shift[data-sh="培训"]{background:#fff4e6;color:#b45309}
+.sch-shift[data-sh="换表"]{background:#f4f1ff;color:#5b21b6}
+.sch-shift[data-sh="值班"]{background:#eef6ee;color:#3f6212}
+.sch-shift[data-sh="政务C"]{background:#eef6ee;color:#3f6212}
+.sch-shift[data-sh="年假"]{background:#f1f5f9;color:#64748b}
+/* 班次字母 A/B/C/D（2026-12-17 管理员实际排班使用字母班次）*/
+.sch-shift[data-sh="A"]{background:#e8f5ee;color:#15803d}
+.sch-shift[data-sh="B"]{background:#eaf2ff;color:#1d4ed8}
+.sch-shift[data-sh="D"]{background:#fdf0e4;color:#b45309}
 .sch-hall{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:700;background:#f3f6fc;color:#334155}
 .sch-pill{display:inline-block;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:700;background:#f1f5f9;color:#64748b}
 .sch-pill.g{background:#e7f7f0;color:var(--ok)}
@@ -541,6 +555,20 @@ SCHEDULE_INLINE = r'''<script>
     var m = S.state.seedMeta && S.state.seedMeta.predicted_days;
     return !!(m && m[d]);
   }
+  function cBasisText(d){
+    /* C 班依据说明：用「当天」的单日公平分最低者（当天排后天） */
+    var m = S.state.seedMeta && S.state.seedMeta.predicted_days;
+    var pd = m && m[d];
+    if (!pd || !pd.c_shift_basis) return '';
+    var b = pd.c_shift_basis;
+    var t = 'C 班：' + (pd.c_shift_person || '待定')
+          + '（依据 ' + (b.fscore_date || '-') + ' <b>单日</b>公平分 F=' + (b.candidate_f != null ? b.candidate_f : '-')
+          + '，池 ' + ((b.c_shift_pool || []).length) + ' 人）';
+    if (b.fallback_from) {
+      t += '　⚠ 依据日 ' + b.fallback_from + ' 的单日公平分未落地（当天业绩未结算），暂用 ' + b.fscore_date + ' 代替，待数据落地后重算';
+    }
+    return t;
+  }
   function drawTable(rows){
     if (!rows.length) {
       var empty = S.rowsByDate(cur).length
@@ -594,7 +622,8 @@ SCHEDULE_INLINE = r'''<script>
       '<span>当前日期 '+esc(cur)+' '+esc(wd(cur))+(rt?'（'+esc(rt)+'）':'')+'</span>'+
       '<span>共 '+S.rowsByDate(cur).length+' 条 · 真实 '+S.state.rows.length+' 条'+
       ((S.state.predicted||[]).length? ' · 预测 '+S.state.predicted.length+' 条':'')+'</span>'+
-      (isPredicted(cur)?'<span class="sch-pill w">该日为系统预测排班（同星期几众数 + 容量修正；C 班按当日公平分最低者），仅供参考、未写入云端真实排班</span>':'')+
+      (cBasisText(cur)? '<div class="sch-cbasis" style="font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.6">'+cBasisText(cur)+'</div>':'')+
+      (isPredicted(cur)?'<span class="sch-pill w">该日为系统预测排班（同星期几众数 + 容量修正），仅供参考、未写入云端真实排班</span>':'')+
       '<a href="index.html">返回首页</a>';
   }
   function bind(){

@@ -56,7 +56,7 @@ def main():
         "  var SHIFTS = ['全天', '早班', '晚班', '休息'];",
         "  var SHIFTS = ['全天', '早班', '晚班', '休息'];\n"
         "  /* 源表真实班次（保持原样展示，不归并为「全天」）*/\n"
-        "  var REAL_SHIFTS = ['C', '白云', '白云C', '导购', '培训', '换表', '值班', '政务C', '年假'];",
+        "  var REAL_SHIFTS = ['A', 'B', 'C', 'D', '白云', '白云C', '导购', '培训', '换表', '值班', '政务C', '年假'];",
         '新增 REAL_SHIFTS 词表')
 
     # ---- 2) rowShift：保留真实班次 + 「休」保留源表原词 ----
@@ -76,6 +76,7 @@ def main():
     if (SHIFTS.indexOf(s) >= 0) return s;
     /* 源表真实班次原样保留：C / 白云 / 导购 / 培训 / 换表 / 值班 … */
     if (REAL_SHIFTS.indexOf(s) >= 0) return s;
+    if (/^[A-D]班$/.test(s)) return s.slice(0, 1);   // 「A班」归一为「A」
     if (s === '休') return '休';          // 源表原词，与 Excel 一致
     if (/休/.test(s)) return '休息';
     if (/白云/.test(s)) return '白云';

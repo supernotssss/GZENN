@@ -1,7 +1,7 @@
 {
  "date": "2026-12-16",
  "weekday": "三",
- "generated_at": "2026-12-17T16:53:17",
+ "generated_at": "2026-12-17T17:09:43",
  "formula": "F = 50 × (0.625×R + 0.375×C) × K（单日口径）",
  "R_def": "R = 当日创值 ÷ 同厅当日人日创值中位数",
  "C_def": "C = clamp(当日创值 ÷ (当月目标 ÷ 当月工作日数), 0.6, 1.5)",
@@ -16,6 +16,19 @@
   "郑珊",
   "高韵甜",
   "陈嘉文"
+ ],
+ "c_shift_pool": [
+  "刘凤枚",
+  "卢小慧",
+  "姚凯琳",
+  "张婉珊",
+  "张静霞",
+  "谢婉芳",
+  "陈丽花",
+  "范嘉欣"
+ ],
+ "ranking_excluded": [
+  "范嘉欣"
  ],
  "hall_stats": {
   "曙光路": {
@@ -36,6 +49,7 @@
    "v": 0.0,
    "F": null,
    "note": "当日班次为「白云」，已在执行特殊任务，不参与 C 班候选",
+   "rank_display": true,
    "c_shift_eligible": true
   },
   {
@@ -48,6 +62,7 @@
    "C": 1.5,
    "K": 0.9627,
    "F": 59.44,
+   "rank_display": true,
    "c_shift_eligible": true,
    "rank": 5,
    "c_rank": 3
@@ -62,6 +77,7 @@
    "C": 1.5,
    "K": 1.1998,
    "F": 61.47,
+   "rank_display": true,
    "c_shift_eligible": true,
    "rank": 6,
    "c_rank": 4
@@ -72,6 +88,7 @@
    "v": 0.0,
    "F": null,
    "note": "当日班次为「休」，已在执行特殊任务，不参与 C 班候选",
+   "rank_display": true,
    "c_shift_eligible": true
   },
   {
@@ -84,9 +101,19 @@
    "C": 1.4443,
    "K": 1.0364,
    "F": 63.38,
+   "rank_display": true,
    "c_shift_eligible": true,
    "rank": 7,
    "c_rank": 5
+  },
+  {
+   "name": "范嘉欣",
+   "hall": "",
+   "v": 0.0,
+   "F": null,
+   "note": "当日班次为「C」，已在执行特殊任务，不参与 C 班候选",
+   "rank_display": false,
+   "c_shift_eligible": true
   },
   {
    "name": "谢婉芳",
@@ -98,6 +125,7 @@
    "C": 1.2051,
    "K": 1.0364,
    "F": 52.88,
+   "rank_display": true,
    "c_shift_eligible": true,
    "rank": 3,
    "c_rank": 2
@@ -112,6 +140,7 @@
    "C": 0.7093,
    "K": 0.9627,
    "F": 40.61,
+   "rank_display": true,
    "c_shift_eligible": false,
    "rank": 2
   },
@@ -125,6 +154,7 @@
    "C": 0.6,
    "K": 1.0364,
    "F": 28.48,
+   "rank_display": true,
    "c_shift_eligible": true,
    "rank": 1,
    "c_rank": 1
@@ -139,6 +169,7 @@
    "C": 0.8255,
    "K": 1.0364,
    "F": 53.88,
+   "rank_display": true,
    "c_shift_eligible": false,
    "rank": 4
   },
@@ -152,6 +183,7 @@
    "C": 1.5,
    "K": 1.1998,
    "F": 81.01,
+   "rank_display": true,
    "c_shift_eligible": false,
    "rank": 8
   }
@@ -258,5 +290,10 @@
    "hall": "曙光路",
    "v": 10047.0
   }
+ ],
+ "c_pool_missing_f": [
+  "刘凤枚",
+  "张婉珊",
+  "范嘉欣"
  ]
 }

@@ -395,6 +395,20 @@ h2[id],h3[id]{scroll-margin-top:142px}
 .sch-shift[data-sh="早班"]{background:#e7f7f0;color:#047857}
 .sch-shift[data-sh="晚班"]{background:#fdf2e3;color:#b45309}
 .sch-shift[data-sh="休息"]{background:#f1f5f9;color:#64748b}
+/* 源表真实班次（2026-12-17）*/
+.sch-shift[data-sh="C"]{background:#fdeee8;color:#c2410c}
+.sch-shift[data-sh="白云"]{background:#eaf4ff;color:#1d4ed8}
+.sch-shift[data-sh="白云C"]{background:#eaf4ff;color:#1d4ed8}
+.sch-shift[data-sh="导购"]{background:#f3ecff;color:#6d28d9}
+.sch-shift[data-sh="培训"]{background:#fff4e6;color:#b45309}
+.sch-shift[data-sh="换表"]{background:#f4f1ff;color:#5b21b6}
+.sch-shift[data-sh="值班"]{background:#eef6ee;color:#3f6212}
+.sch-shift[data-sh="政务C"]{background:#eef6ee;color:#3f6212}
+.sch-shift[data-sh="年假"]{background:#f1f5f9;color:#64748b}
+/* 班次字母 A/B/C/D（2026-12-17 管理员实际排班使用字母班次）*/
+.sch-shift[data-sh="A"]{background:#e8f5ee;color:#15803d}
+.sch-shift[data-sh="B"]{background:#eaf2ff;color:#1d4ed8}
+.sch-shift[data-sh="D"]{background:#fdf0e4;color:#b45309}
 .sch-hall{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:700;background:#f3f6fc;color:#334155}
 .sch-pill{display:inline-block;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:700;background:#f1f5f9;color:#64748b}
 .sch-pill.g{background:#e7f7f0;color:var(--ok)}

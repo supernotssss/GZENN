@@ -35,6 +35,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, '_archive', 'schedule_real.json')
 PREDICT_OUT = os.path.join(ROOT, 'assets', 'schedule_predicted.json')
 
+# C 班原则池兜底（权威值来自 tools/daily_fscore.py 产出的 c_shift_pool）
+C_SHIFT_POOL_FALLBACK = ['刘凤枚', '卢小慧', '姚凯琳', '张婉珊',
+                         '张静霞', '谢婉芳', '陈丽花', '范嘉欣']
+
 HALL_MAP = {
     '曙光路营业厅': ('SGL', '曙光路'),
     '狮岭营业厅': ('SL', '狮岭'),
@@ -79,6 +83,20 @@ def recent_c_shift_people(rows, target_date, lookback=7):
     for r in rows:
         if lo <= r['work_date'] < target_date and r.get('shift_code') in ('C', '白云C'):
             out.add(r['person_name'])
+    # 已生成的**预测**排班里的 C 班也要计入回避（否则连续两天可能派同一人）
+    pj = os.path.join(ROOT, 'assets', 'schedule_predicted.json')
+    if os.path.isfile(pj):
+        try:
+            pred = json.load(io.open(pj, encoding='utf-8'))
+            for pr in pred.get('rows') or []:
+                if pr.get('shift_code') != 'C':
+                    continue
+                d = str(pr.get('work_date') or '')
+                if lo <= d < target_date:
+                    out.add(str(pr.get('person_name') or '').strip())
+        except Exception:
+            pass
+    out.discard('')
     return out
 
 
@@ -205,39 +223,63 @@ def main():
                         draft[p]['hall'] = h
                         break
 
-    # ---- C 班人选：当日公平分最低者 ----
-    # 依据日 = 目标日期的前一天（用户裁定「公平分是算当天的」）
-    fs_day = args.c_shift_date or (td - datetime.timedelta(days=1)).isoformat()
-    fs = load_daily_fscore(fs_day)
+    # ---- C 班人选：按「当天的单日公平分」最低者 ----
+    # 规则（2026-12-17 用户确认）：用当天的公平分去排**后天**的 C 班，
+    #   公平分是**单日口径**（不是月度、不是多日平均）。
+    #   → 目标日 D 的 C 班，依据日 = D − 2 天（即"当天排后天"）。
+    # 依据日的单日公平分尚未生成时（当天业绩未落地），回退到最近可用的单日，
+    #   并在 c_basis 中显式标注回退，供人工复核。
+    want_fs_day = args.c_shift_date or (td - datetime.timedelta(days=2)).isoformat()
+    fs = load_daily_fscore(want_fs_day)
+    fs_day = want_fs_day
+    fallback_from = None
+    if not fs:
+        # 回退：向前找最近一个有单日公平分结果的日期
+        for back in range(1, 15):
+            cand = (datetime.date.fromisoformat(want_fs_day)
+                    - datetime.timedelta(days=back)).isoformat()
+            fs = load_daily_fscore(cand)
+            if fs:
+                fs_day = cand
+                fallback_from = want_fs_day
+                break
     c_pick = None
     c_basis = None
     recent_c = recent_c_shift_people(rows, target)
     if ref_c_count > 0:
-        # 候选池 = 参与排名者 − 指定不上 C 班的人员（权威名单来自 daily_fscore 的输出）
-        c_shift_excluded = set(fs.get('c_shift_excluded') or []) if fs else set()
-        cands = [p for p in fs['ranking']
-                 if p['name'] not in c_shift_excluded] if fs else []
+        # 候选池 = C 班原则池（8 人）内且当日有有效 F 分者
+        cands = list(fs.get('c_candidates') or []) if fs else []
         if cands:
             # 优先避开最近已上 C 班的人；若所有人都上过，则按 F 分最低
             free = [p for p in cands if p['name'] not in recent_c]
             pick = (free or cands)[0]
             c_pick = pick['name']
+            rule = ('用当天的**单日**公平分最低者上 C 班（当天排后天）；'
+                    '优先避开最近 7 天已上过 C 班的人')
+            if fallback_from:
+                rule += '｜⚠ 依据日 %s 的单日公平分未生成（业绩未落地），已回退到 %s' % (
+                    fallback_from, fs_day)
             c_basis = {
                 'fscore_date': fs_day,
-                'rule': '当日公平分最低者上 C 班（优先避开最近 7 天已上过 C 班的人；'
-                        '并排除指定不上 C 班的人员）',
+                'requested_fscore_date': want_fs_day,
+                'fallback_from': fallback_from,
+                'rule': rule,
                 'formula': fs['formula'],
+                'granularity': '单日（不使用月度/多日平均）',
                 'candidate_f': pick['F'],
-                'rank': pick['rank'],
-                'candidates': [{'name': p['name'], 'F': p['F'], 'hall': p['hall']}
-                               for p in cands[:5]],
-                'c_shift_excluded': sorted(c_shift_excluded),
+                'rank': pick.get('c_rank'),
+                'c_shift_pool': fs.get('c_shift_pool') or [],
+                'c_shift_excluded': fs.get('c_shift_excluded') or [],
+                'candidates': [{'name': p['name'], 'F': p['F'], 'hall': p.get('hall')}
+                               for p in cands[:8]],
                 'recent_c_shift': sorted(recent_c),
                 'recent_c_shift_lookback_days': 7,
             }
         else:
-            c_basis = {'fscore_date': fs_day, 'rule': '缺当日公平分数据，未指定 C 班人选',
-                       'note': '请先运行 python tools/daily_fscore.py --date ' + fs_day}
+            c_basis = {'fscore_date': fs_day, 'requested_fscore_date': want_fs_day,
+                       'fallback_from': fallback_from,
+                       'rule': '缺当日单日公平分数据，未指定 C 班人选',
+                       'note': '请先运行 python tools/daily_fscore.py --date ' + want_fs_day}
 
     # ---- 输出明细 ----
     out_rows = []
@@ -316,21 +358,35 @@ def main():
         return
 
     # ---- 写入独立的预测区段文件（build_schedule_seed.js 只把它放进 predicted_rows）----
+    # 多天合并：同一天重复生成时以本次为准；其它日期的既有结果保留
+    prev = {}
+    if os.path.isfile(PREDICT_OUT):
+        try:
+            prev = json.load(io.open(PREDICT_OUT, encoding='utf-8'))
+        except Exception:
+            prev = {}
+    prev_rows = [r for r in (prev.get('rows') or []) if str(r.get('work_date')) != target]
+    all_rows = prev_rows + out_rows
+    all_rows.sort(key=lambda r: (str(r.get('work_date')), str(r.get('person_name'))))
+    prev_days = (prev.get('meta') or {}).get('predicted_days') or {}
+    prev_days[target] = {
+        'generated_at': result['generated_at'],
+        'basis': '同星期几众数 + 容量修正；C 班用「当天」的单日公平分最低者（当天排后天）',
+        'on_duty': len(on),
+        'c_shift_person': c_pick,
+        'c_shift_basis': c_basis,
+    }
     payload = {
         'meta': {
             'source': '系统预测（tools/predict_schedule.py）',
             'generated_at': result['generated_at'],
             'target_date': target,
-            'predicted_days': {target: {
-                'generated_at': result['generated_at'],
-                'basis': '同星期几众数 + 容量修正；C 班按当日公平分最低者',
-                'on_duty': len(on),
-                'c_shift_person': c_pick,
-                'c_shift_basis': c_basis,
-            }},
-            'note': '预测区段：仅供「明日排班」参考展示，不写入云端 hall_schedules',
+            'predicted_days': prev_days,
+            'c_shift_pool': (fs.get('c_shift_pool') if fs else None) or C_SHIFT_POOL_FALLBACK,
+            'note': '预测区段：仅供「明日排班」参考展示，不写入云端 hall_schedules。'
+                    'C 班规则：用当天的**单日**公平分最低者（当天排后天），池 = 8 人。',
         },
-        'rows': out_rows,
+        'rows': all_rows,
     }
     io.open(PREDICT_OUT, 'w', encoding='utf-8', newline='\n').write(
         json.dumps(payload, ensure_ascii=False, separators=(',', ':')))

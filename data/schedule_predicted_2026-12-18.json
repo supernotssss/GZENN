@@ -1,7 +1,7 @@
 {
  "target_date": "2026-12-18",
  "weekday": 4,
- "generated_at": "2026-12-17T16:54:07",
+ "generated_at": "2026-12-17T17:14:16",
  "source": "_archive/schedule_real.json",
  "basis": {
   "same_weekday_samples": [
@@ -26,10 +26,28 @@
   "c_shift_rule": "C 班由当日公平分最低者承担（tools/daily_fscore.py）",
   "c_shift_basis": {
    "fscore_date": "2026-12-16",
-   "rule": "当日公平分最低者上 C 班（优先避开最近 7 天已上过 C 班的人；并排除指定不上 C 班的人员）",
+   "requested_fscore_date": "2026-12-16",
+   "fallback_from": null,
+   "rule": "用当天的**单日**公平分最低者上 C 班（当天排后天）；优先避开最近 7 天已上过 C 班的人",
    "formula": "F = 50 × (0.625×R + 0.375×C) × K（单日口径）",
+   "granularity": "单日（不使用月度/多日平均）",
    "candidate_f": 28.48,
    "rank": 1,
+   "c_shift_pool": [
+    "刘凤枚",
+    "卢小慧",
+    "姚凯琳",
+    "张婉珊",
+    "张静霞",
+    "谢婉芳",
+    "陈丽花",
+    "范嘉欣"
+   ],
+   "c_shift_excluded": [
+    "郑珊",
+    "高韵甜",
+    "陈嘉文"
+   ],
    "candidates": [
     {
      "name": "陈丽花",
@@ -56,11 +74,6 @@
      "F": 63.38,
      "hall": "曙光路"
     }
-   ],
-   "c_shift_excluded": [
-    "郑珊",
-    "陈嘉文",
-    "高韵甜"
    ],
    "recent_c_shift": [
     "刘凤枚",

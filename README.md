@@ -70,10 +70,30 @@ tools/verify_excel_vs_db.js ──逐字段比对──▶ 一致性报告
 
 ### C 班人选规则
 
-- 候选池 = **参与排名且未被指定排除**的人；排除名单见 `tools/daily_fscore.py` 的 `C_SHIFT_EXCLUDED`
-  （当前：**郑珊 / 高韵甜 / 陈嘉文** 不上 C 班，但仍参与 F 分计算与排名展示）
-- 源表佐证：全年 273 条 C 班记录中，上述三人均为 **0 次**；历史 C 班人员恰为其余 7 人
+- **原则池 = 8 人**（`tools/daily_fscore.py` 的 `C_SHIFT_POOL`）：
+  刘凤枚 / 卢小慧 / 姚凯琳 / 张婉珊 / 张静霞 / 谢婉芳 / 陈丽花 / 范嘉欣
+  —— 恰等于源表全年 273 条 C 班记录中历史上过 C 班的人员全集
+- **公平分是单日口径**（不是月度、不是多日平均）：`tools/daily_fscore.py`
+  `F = 50 × (0.625R + 0.375C) × K`，R 取同厅当日人日中位数、C 取当月目标÷当月工作日
+- **用当天的单日公平分排后天的 C 班** → 目标日 D 的 C 班，依据日 = **D − 2 天**
+  （依据日当日业绩未落地时，自动回退到最近可用的单日并在页面/输出中标注回退）
 - 选人：当日公平分最低者优先，并回避最近 **7 天**已上过 C 班的人（7 天 = 池规模 = 一个轮转周期）
+- 范嘉欣不进全期 F 分展示榜（入职晚、数据少），但**参与 C 班候选的 F 分计算**
+
+### 人工补充排班
+
+源工作簿排班滞后时，用 `data/schedule_overrides.json` 补录（优先级高于源表）：
+
+```jsonc
+"2026-12-17": {
+  "rows": [
+    { "person_name": "陈丽花", "hall_code": "SGL", "hall_name": "曙光路",
+      "shift_code": "B", "tentative": false, "remark": "管理员指定" }
+  ]
+}
+```
+
+`tentative: true` 标记"推定待确认"的条目（未在补充说明中列出、按历史默认厅推定）。
 
 口径要点：
 
@@ -130,6 +150,19 @@ python tools/verify_targets.py --xlsx "<源工作簿>" --repair # 校验并修�
 ## 6.3 每日运维流程（两条产线隔离后）
 
 ```bash
+# 0) 人工补录排班（如源表滞后）→ 编辑 data/schedule_overrides.json
+# 1) 提取真实排班（含人工覆盖）
+python tools/build_schedule_source.py --xlsx "<源工作簿>"
+# 2) 生成当日单日公平分（C 班候选）
+python tools/daily_fscore.py --date 2026-12-17
+# 3) 预测排班（C 班用「当天」单日公平分排后天）
+python tools/predict_schedule.py --date 2026-12-18
+python tools/predict_schedule.py --date 2026-12-19
+# 4) 重建 seed 与页面
+node build_schedule_seed.js && npm run build
+```
+
+```bash
 # 1) 源表每日导出 → 云库增量（每日自动化在做：抓取 → 重算 → 写云库）
 # 2) 把云库最新数据回灌到多页面站点的内嵌快照（含母版 RAW）
 python tools/refresh_snapshot.py --apply
@@ -163,7 +196,8 @@ python tools/predict_schedule.py --date 2026-12-19
 │   ├── import_excel_to_db.js   Excel → 云数据库 upsert 载荷（支持 --apply）
 │   ├── verify_excel_vs_db.js   Excel ↔ 云数据库逐字段一致性校验
 │   ├── refresh_snapshot.py     云库 → 内嵌快照回灌（刷新母版 RAW + assets/snapshot.json）
-│   ├── predict_schedule.py     明日排班自动预测（同星期几众数 + 容量修正）
+│   ├── predict_schedule.py     排班自动预测（同星期几众数 + 容量修正；C 班按单日公平分）
+│   ├── build_schedule_source.py  源工作簿 → 真实排班（含人工覆盖与 A/B/C/D 班次）
 │   ├── verify_targets.py       指标口径闸门：云端月度指标 vs 源表权威值逐行校验
 │   └── fix_monthly_target.py   从源表重建「X月目标」并回灌云端
 ├── _check/                     jsdom 全站校验（check / check_schedule / check_admin / check_summary）

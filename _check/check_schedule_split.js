@@ -89,11 +89,17 @@ if (has(PREDICT)) {
   check('C 班依据登记了公平分日期与规则',
     !!(meta && meta.c_shift_basis && meta.c_shift_basis.fscore_date && meta.c_shift_basis.rule),
     JSON.stringify(meta && meta.c_shift_basis || {}));
-  const cRows = (pj.rows || []).filter(r => r.shift_code === 'C');
-  check('预测区段中恰有 1 人上 C 班', cRows.length === 1, cRows.length);
-  check('上 C 班者与登记人选一致',
-    !!(meta && cRows[0] && cRows[0].person_name === meta.c_shift_person),
-    cRows[0] && cRows[0].person_name + ' vs ' + (meta && meta.c_shift_person));
+  // 预测区段可能覆盖多天（当天排明天 + 当天排后天的 C 班），按天各校验 1 人
+  const predDates = [...new Set((pj.rows || []).map(r => r.work_date))];
+  check('预测区段覆盖至少 1 天', predDates.length >= 1, String(predDates.length));
+  predDates.forEach(d => {
+    const cRows = (pj.rows || []).filter(r => r.shift_code === 'C' && r.work_date === d);
+    check(d + ' 预测中恰有 1 人上 C 班', cRows.length === 1, cRows.length);
+    const dm = (pj.meta && pj.meta.predicted_days) && pj.meta.predicted_days[d];
+    check(d + ' 上 C 班者与登记人选一致',
+      !!(dm && cRows[0] && cRows[0].person_name === dm.c_shift_person),
+      cRows[0] && cRows[0].person_name + ' vs ' + (dm && dm.c_shift_person));
+  });
 } else {
   check('预测区段文件存在（assets/schedule_predicted.json）', false, '缺失');
 }
@@ -152,6 +158,77 @@ if (has(fsPy)) {
   C_SHIFT_BLOCKED.forEach(nm => {
     check('公平分工具的排除名单含「' + nm + '」', t.indexOf("'" + nm + "'") >= 0);
   });
+}
+
+// ---------- 7) C 班原则池 = 8 人（2026-12-17 用户确认）----------
+const C_POOL = ['刘凤枚','卢小慧','姚凯琳','张婉珊','张静霞','谢婉芳','陈丽花','范嘉欣'];
+if (has(PREDICT)) {
+  const pj = JSON.parse(read(PREDICT));
+  const pool = pj.meta && pj.meta.c_shift_pool;
+  check('预测文件登记了 C 班原则池', Array.isArray(pool), JSON.stringify(pool));
+  check('C 班原则池恰为 8 人', Array.isArray(pool) && pool.length === 8, pool && pool.length);
+  C_POOL.forEach(nm => {
+    check('C 班池含「' + nm + '」', Array.isArray(pool) && pool.indexOf(nm) >= 0, JSON.stringify(pool));
+  });
+  // 池外人员（陈嘉文/高韵甜/郑珊 + 导购端）不得在池内
+  ['陈嘉文','高韵甜','郑珊','卢好意','温静欣'].forEach(nm => {
+    check('C 班池不含「' + nm + '」', Array.isArray(pool) && pool.indexOf(nm) < 0, JSON.stringify(pool));
+  });
+  // 规则：依据日 = 目标日 − 2（当天排后天），且为单日口径
+  const days = (pj.meta && pj.meta.predicted_days) || {};
+  Object.keys(days).forEach(d => {
+    const b = days[d].c_shift_basis || {};
+    const want = new Date(d + 'T00:00:00Z');
+    want.setUTCDate(want.getUTCDate() - 2);
+    const wantStr = want.toISOString().slice(0, 10);
+    check(d + ' 的 C 班依据日为「当天排后天」(' + wantStr + ')',
+      b.requested_fscore_date === wantStr, JSON.stringify(b.requested_fscore_date));
+    check(d + ' 的 C 班依据标注为单日口径', /单日/.test(b.granularity || ''), b.granularity);
+    check(d + ' 的 C 班候选仅来自池内', (b.candidates || []).every(c => C_POOL.indexOf(c.name) >= 0),
+      (b.candidates || []).map(c => c.name).join(','));
+  });
+}
+
+// ---------- 8) 12-17 人工补录排班 ----------
+if (has(SEED)) {
+  const sj = JSON.parse(read(SEED));
+  const d17 = (sj.rows || []).filter(r => r[0] === '2026-12-17');
+  check('12-17 已作为真实排班进入 seed', d17.length === 13, String(d17.length));
+  const nameOf = i => (sj.people[i] || [])[0];
+  const shiftOf = nm => { const r = d17.find(x => nameOf(x[1]) === nm); return r ? r[4] : null; };
+  const hallOf = nm => { const r = d17.find(x => nameOf(x[1]) === nm); return r ? r[3] : null; };
+  const expect = [
+    ['高韵甜', '凤凰南', 'B'], ['谢婉芳', '凤凰南', 'A'], ['姚凯琳', '凤凰南', 'D'], ['范嘉欣', '凤凰南', '全天'],
+    ['陈嘉文', '曙光路', 'D'], ['刘凤枚', '曙光路', 'B'], ['张静霞', '曙光路', 'A'], ['陈丽花', '曙光路', 'B'],
+    ['郑珊', '狮岭', 'A'], ['张婉珊', '狮岭', 'B'],
+  ];
+  expect.forEach(([nm, hall, shift]) => {
+    check('12-17 ' + nm + ' 排 ' + hall + ' ' + shift,
+      hallOf(nm) === hall && shiftOf(nm) === shift, hallOf(nm) + '/' + shiftOf(nm));
+  });
+  check('12-17 陈丽花为 B 班（业务繁忙，可两个 B 班）', shiftOf('陈丽花') === 'B', String(shiftOf('陈丽花')));
+}
+
+// ---------- 9) 班次字母 A/B/C/D 支持 ----------
+if (has(SEED)) {
+  const sj = JSON.parse(read(SEED));
+  const toks = sj.meta.shift_tokens || [];
+  ['A','B','C','D'].forEach(t => {
+    check('班次词表含字母班次「' + t + '」', toks.indexOf(t) >= 0, JSON.stringify(toks));
+  });
+}
+const schedJs = path.join(ROOT, 'assets', 'schedule.js');
+if (has(schedJs)) {
+  const t = read(schedJs);
+  check('排班模块 REAL_SHIFTS 含 A/B/C/D 班次字母',
+    /REAL_SHIFTS\s*=\s*\[[^\]]*'A'[^\]]*'B'[^\]]*'C'[^\]]*'D'/.test(t));
+  check('排班模块把「A班/B班/D班」归一为字母', /\^\[A-D\]班\$/.test(t));
+}
+const schedHtml = path.join(ROOT, 'schedule.html');
+if (has(schedHtml)) {
+  const t = read(schedHtml);
+  check('排班页展示 C 班依据说明', /cBasisText/.test(t));
+  check('排班页标注「单日」公平分口径', /单日/.test(t));
 }
 
 console.log('\n---- ' + pass + ' PASS / ' + fail + ' FAIL ----');

@@ -55,12 +55,17 @@ OUT_DIR = os.path.join(ROOT, 'data')
 HALL_TARGETS = {'曙光路': 30000.0, '狮岭': 15000.0, '凤凰南': 17000.0}
 MIN_PEERS = 2       # 同厅当日最少样本数（狮岭厅常只有 2 人在岗，用 3 会全部排除）
 GUIDES = ['卢好意', '温静欣']          # 导购端不参与 F 分（与 fscore.js 一致）
-EXCLUDED = ['范嘉欣']                   # 排名排除
-# C 班候选池排除（2026-12-17 用户指定）
-# 这三人仍参与 F 分计算与排名展示，但不承担 C 班。
-# 源表佐证：全年 273 条 C 班记录中，这三人均为 0 次；
-#   历史 C 班人员仅 刘凤枚/卢小慧/姚凯琳/张婉珊/张静霞/谢婉芳/陈丽花(+范嘉欣 1 次)。
+# 全期 F 分榜展示排除：入职晚、有效出勤仅 13 天，跨期不可比
+# 但他**参与 C 班候选的 F 分计算**（2026-12-17 用户确认 C 班池含他）
+RANKING_EXCLUDED = ['范嘉欣']
+# C 班原则池 = 8 人（2026-12-17 用户确认：13 人 − 陈嘉文/高韵甜/郑珊 − 导购端 2 人）
+# 源表佐证：全年 273 条 C 班记录，历史上过 C 班的恰为这 8 人（范嘉欣 1 次 = 12-16）
+C_SHIFT_POOL = ['刘凤枚', '卢小慧', '姚凯琳', '张婉珊',
+                 '张静霞', '谢婉芳', '陈丽花', '范嘉欣']
+# C 班候选池排除（用户明确指定三人不承担 C 班；源表佐证其全年 C 班记录均为 0 次）
 C_SHIFT_EXCLUDED = ['郑珊', '高韵甜', '陈嘉文']
+# 保留旧名兼容
+EXCLUDED = RANKING_EXCLUDED
 WEIGHT_R = 0.625
 WEIGHT_C = 0.375
 C_CLAMP = (0.6, 1.5)
@@ -159,7 +164,7 @@ def main():
     people = []
     for r in day_rows:
         nm = r['person_name']
-        if nm in GUIDES or nm in EXCLUDED:
+        if nm in GUIDES:
             continue
         # 当日已在执行特殊任务（白云 / 后台 / 培训 / 换表 / 导购）→ 不参与 C 班候选
         if r['shift_code'] and r['shift_code'] not in ('全天', '休息'):
@@ -172,7 +177,7 @@ def main():
         v = perf.get(nm, 0.0)
         peers = [perf.get(x['person_name'], 0.0) for x in day_rows
                  if x['hall_name'] == hall and x['attendance_status'] == 1
-                 and x['person_name'] not in GUIDES and x['person_name'] not in EXCLUDED
+                 and x['person_name'] not in GUIDES
                  and (not x['shift_code'] or x['shift_code'] in ('全天', '休息'))]
         if len(peers) < MIN_PEERS:
             people.append({'name': nm, 'hall': hall, 'v': v, 'F': None,
@@ -198,17 +203,20 @@ def main():
             'K': round(K, 4), 'F': round(F, 2),
         })
 
-    # C 班资格标记：不影响 F 分计算与排名展示，仅用于 C 班候选池筛选
+    # 展示榜资格 / C 班候选资格
     for p in people:
-        p['c_shift_eligible'] = (p['name'] not in C_SHIFT_EXCLUDED)
+        p['rank_display'] = (p['name'] not in RANKING_EXCLUDED)
+        p['c_shift_eligible'] = (p['name'] in C_SHIFT_POOL)
 
-    ranked = [p for p in people if p['F'] is not None]
+    # F 分展示榜（不含 RANKING_EXCLUDED）
+    ranked = [p for p in people if p['F'] is not None and p.get('rank_display', True)]
     ranked.sort(key=lambda p: p['F'])
     for i, p in enumerate(ranked, 1):
         p['rank'] = i
 
-    # C 班候选 = 参与排名 且 未被排除
-    c_cands = [p for p in ranked if p.get('c_shift_eligible', True)]
+    # C 班候选 = 池内 且 当日有有效 F 分（与展示榜无关，池外一律排除）
+    c_cands = sorted([p for p in people if p['F'] is not None and p.get('c_shift_eligible')],
+                      key=lambda p: p['F'])
     for i, p in enumerate(c_cands, 1):
         p['c_rank'] = i
 
@@ -223,6 +231,8 @@ def main():
         'min_peers': MIN_PEERS,
         'excluded': EXCLUDED + GUIDES,
         'c_shift_excluded': C_SHIFT_EXCLUDED,
+        'c_shift_pool': C_SHIFT_POOL,
+        'ranking_excluded': RANKING_EXCLUDED,
         'hall_stats': {h: {'I': round(hall_I[h], 2), 'N': hall_N[h], 'K': round(K_of(h), 4)}
                        for h in halls},
         'people': people,
@@ -232,6 +242,8 @@ def main():
         'c_candidates': [{'c_rank': p['c_rank'], 'name': p['name'], 'F': p['F'],
                           'hall': p['hall'], 'v': p['v']}
                          for p in c_cands],
+        'c_pool_missing_f': [p['name'] for p in people
+                              if p.get('c_shift_eligible') and p['F'] is None],
     }
 
     os.makedirs(OUT_DIR, exist_ok=True)
@@ -256,10 +268,14 @@ def main():
     skipped = [p for p in people if p['F'] is None]
     if skipped:
         print('\n  未参与排名: %s' % ', '.join('%s(%s)' % (p['name'], p['note']) for p in skipped))
-    blocked = [p for p in ranked if not p.get('c_shift_eligible', True)]
+    blocked = [p for p in people if p['F'] is not None and not p.get('c_shift_eligible')]
     if blocked:
-        print('\n  不参与 C 班候选（指定排除）: %s'
+        print('\n  不在 C 班池（池外）: %s'
               % ', '.join('%s(F=%s)' % (p['name'], p['F']) for p in blocked))
+    miss = [p for p in people if p.get('c_shift_eligible') and p['F'] is None]
+    if miss:
+        print('\n  C 班池内但当日无有效 F 分: %s'
+              % ', '.join('%s(%s)' % (p['name'], p['note']) for p in miss))
     print('\n=== C 班候选（公平分最低优先，已排除指定人员）===')
     for i, p in enumerate(c_cands[: (args.top or 5)], 1):
         print('  %d. %-8s F=%-7s 厅=%-8s 当日创值=%s' % (i, p['name'], p['F'], p['hall'], p['v']))

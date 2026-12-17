@@ -1,0 +1,37 @@
+{
+  "_comment": "人工补充排班（优先级高于源工作簿）。来源：2026-12-17 管理员口述补充。",
+  "_schema": {
+    "date": "YYYY-MM-DD",
+    "rows": [
+      {
+        "person_name": "姓名",
+        "hall_code": "SGL|FHN|SL",
+        "hall_name": "曙光路|凤凰南|狮岭",
+        "shift_code": "A|B|C|D|全天|休|白云|导购",
+        "tentative": false,
+        "remark": "备注"
+      }
+    ]
+  },
+  "2026-12-17": {
+    "source": "管理员口述补充（2026-12-17）",
+    "rows": [
+      { "person_name": "高韵甜",   "hall_code": "FHN", "hall_name": "凤凰南", "shift_code": "B",   "tentative": false, "remark": "管理员指定" },
+      { "person_name": "谢婉芳",   "hall_code": "FHN", "hall_name": "凤凰南", "shift_code": "A",   "tentative": false, "remark": "管理员指定" },
+      { "person_name": "姚凯琳",   "hall_code": "FHN", "hall_name": "凤凰南", "shift_code": "D",   "tentative": false, "remark": "管理员指定" },
+      { "person_name": "范嘉欣",   "hall_code": "FHN", "hall_name": "凤凰南", "shift_code": "全天", "tentative": false, "remark": "管理员指定：仅标记凤凰南，无班次字母" },
+
+      { "person_name": "陈嘉文",   "hall_code": "SGL", "hall_name": "曙光路", "shift_code": "D",   "tentative": false, "remark": "管理员指定" },
+      { "person_name": "刘凤枚",   "hall_code": "SGL", "hall_name": "曙光路", "shift_code": "B",   "tentative": false, "remark": "管理员指定" },
+      { "person_name": "张静霞",   "hall_code": "SGL", "hall_name": "曙光路", "shift_code": "A",   "tentative": false, "remark": "管理员指定" },
+      { "person_name": "陈丽花",   "hall_code": "SGL", "hall_name": "曙光路", "shift_code": "B",   "tentative": false, "remark": "管理员指定：业务繁忙，两个 B 班属正常" },
+
+      { "person_name": "郑珊",     "hall_code": "SL",  "hall_name": "狮岭",   "shift_code": "A",   "tentative": false, "remark": "管理员指定" },
+      { "person_name": "张婉珊",   "hall_code": "SL",  "hall_name": "狮岭",   "shift_code": "B",   "tentative": false, "remark": "管理员指定" },
+
+      { "person_name": "卢好意",   "hall_code": "SGL", "hall_name": "曙光路", "shift_code": "全天", "tentative": true,  "remark": "未在补充说明中列出（历史 345/350 在曙光路，近乎全勤）→ 按默认厅推定，待确认" },
+      { "person_name": "温静欣",   "hall_code": "FHN", "hall_name": "凤凰南", "shift_code": "全天", "tentative": true,  "remark": "未在补充说明中列出（历史 191/282 在凤凰南）→ 按默认厅推定，待确认" },
+      { "person_name": "卢小慧",   "hall_code": "SL",  "hall_name": "狮岭",   "shift_code": "全天", "tentative": true,  "remark": "未在补充说明中列出（12-14~12-16 连续在狮岭）→ 按默认厅推定，待确认" }
+    ]
+  }
+}
