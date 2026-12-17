@@ -116,7 +116,8 @@ tools/verify_excel_vs_db.js ──逐字段比对──▶ 一致性报告
 │   └── schedule.js             排班数据层（GZXA_SCHEDULE）
 ├── tools/
 │   ├── import_excel_to_db.js   Excel → 云数据库 upsert 载荷（支持 --apply）
-│   └── verify_excel_vs_db.js   Excel ↔ 云数据库逐字段一致性校验
+│   ├── verify_excel_vs_db.js   Excel ↔ 云数据库逐字段一致性校验
+│   └── refresh_snapshot.py     云库 → 内嵌快照回灌（刷新母版 RAW + assets/snapshot.json）
 ├── _check/                     jsdom 全站校验（check / check_schedule / check_admin）
 ├── _archive/                   母版与历史归档
 ├── schema.sql / baas_schema_postgres.sql   表结构（MySQL 版 / Postgres 版）
@@ -133,4 +134,6 @@ tools/verify_excel_vs_db.js ──逐字段比对──▶ 一致性报告
 | 3 | 4/11 业务项在源表无来源列 | `蓝牙卡/生态美的/E安卫士/生态欧派` 恒为 0 | 口径确认中 |
 | 4 | 月度目标 6~12 月口径漂移 | 目标达成率口径与源表不一致 | 需人工核对 |
 | 5 | `openapi.json` 与线上实现不一致 | 文档描述的 `/api/v1/*` 业务路由线上 404 | 以 `assets/api.js` + `server/server.js` 为准 |
+| 7 | 每日自动化与多页面站点曾互相覆盖发布 | 自动化把 `index.html` 覆盖成单文件版，线上双端消失 | 已隔离：自动化输出改 `index.auto.html`，多页面 `index.html` 只由 `build_pages.py` 产出 |
+| 8 | 内嵌快照会随云库变旧 | 快照固化在母版 `const RAW` 里 | 每日用 `python tools/refresh_snapshot.py --apply` 回灌（保留周末口径 + 范嘉欣），再 `npm run build` |
 | 6 | 业绩快照 `RAW` 内嵌在前端产物 | 全年明细可被任意访客读取 | 需改为后端分页下发 |
