@@ -24,6 +24,8 @@ import io, json, os, re, sys, datetime, urllib.request, urllib.error
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MASTER = os.path.join(ROOT, '_archive', '单文件完整版_含双端_2026-12-10.html')
 SNAP_OUT = os.path.join(ROOT, 'assets', 'snapshot.json')
+# Excel 年度口径（指标/完成情况，源自「营业厅个人完成」）；由 tools/build_excel_annual.js 生成
+EXCEL_ANNUAL = os.path.join(ROOT, 'assets', 'excel_annual.json')
 
 ENDPOINT = os.environ.get('WB_ENDPOINT', '').rstrip('/')
 KEY = os.environ.get('WB_PUBLISHABLE_KEY', '')
@@ -177,7 +179,16 @@ def main():
             continue
         people.append({'name': name, 'side': p['side'], 'days': days})
 
-    new_raw = {'meta': meta, 'targets': targets, 'annualTargets': annual_targets, 'people': people}
+    # ---- Excel 年度口径（指标 + 完成情况，权威源＝「营业厅个人完成」）----
+    excel_annual = None
+    if os.path.isfile(EXCEL_ANNUAL):
+        try:
+            excel_annual = json.load(io.open(EXCEL_ANNUAL, encoding='utf-8'))
+        except Exception as e:
+            print('WARN 读取 assets/excel_annual.json 失败：%s' % e)
+
+    new_raw = {'meta': meta, 'targets': targets, 'annualTargets': annual_targets,
+               'excelAnnual': excel_annual, 'people': people}
 
     print('')
     print('新快照：%s ~ %s | 工作日 %d | 人数 %d | 月度指标人数 %d | 年度指标人数 %d'
@@ -196,6 +207,11 @@ def main():
     print('  自驱指标（12个月目标之和）合计：%.2f 元 = %.1f 万'
           % (sum(sum(v.values()) for v in targets.values()),
              sum(sum(v.values()) for v in targets.values()) / 10000))
+    if excel_annual:
+        b = excel_annual['boards']['all']
+        print('  Excel 年度口径：全厅 %d 人 · 完成情况 %.2f · 指标 %.2f（%s）· 完成率 %.1f%%'
+              % (b['headcount'], b['total'], b['target'],
+                 excel_annual['meta']['indicator_source'], b['completion'] * 100))
 
     if not APPLY:
         print('')

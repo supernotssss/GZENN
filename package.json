@@ -16,6 +16,7 @@
     "verify": "node _check/check.js && node _check/check_schedule.js && node _check/check_admin.js && node _check/check_summary.js && node _check/check_schedule_split.js",
     "import:excel": "node tools/import_excel_to_db.js",
     "schedule:extract": "python tools/build_schedule_source.py",
+    "excel:annual": "node tools/build_excel_annual.js",
     "schedule:seed": "node build_schedule_seed.js",
     "schedule:fscore": "python tools/daily_fscore.py",
     "schedule:predict": "python tools/predict_schedule.py",

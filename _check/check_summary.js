@@ -29,16 +29,20 @@ function near(a, b, tol) { return Math.abs(a - b) <= (tol === undefined ? 1 : to
 // ---- 全期：两套指标 ----
 const all = CORE.compute(RAW, { gran: 'all', mode: 'four' });
 const A = all.boards.all;
-check('全厅「指标」= 22,870,000（源表 C18「2026年指标」）', near(A.target, 22870000), A.target);
+check('全厅「指标」= 21,850,000（源表「营业厅个人完成」D33 分解块合计 / 2185 万）', near(A.target, 21850000), A.target);
+check('全期人数 = 15（Excel 名册：13 现有 + 庾婉文 + 范方秋）', A.headcount === 15, A.headcount);
+check('全厅完成情况 = 24,123,457.23（Excel「X月合计」之和）', near(A.total, 24123457.23), A.total);
+check('全期取数来源标记为 excel', all.meta.dataSource === 'excel', all.meta.dataSource);
 check('全厅「自驱指标」= 25,484,200（12个月目标累加）', near(A.selfTarget, 25484200), A.selfTarget);
-check('全厅完成率 ≈ 104.2%', near(A.completion, 1.042, 0.001), A.completion);
-check('全厅自驱完成率 ≈ 93.5%', near(A.selfCompletion, 0.935, 0.001), A.selfCompletion);
+check('全厅完成率 ≈ 110.4%（Excel 业绩 ÷ D33 指标）', near(A.completion, 1.104, 0.001), A.completion);
+check('全厅自驱完成率 ≈ 94.7%', near(A.selfCompletion, 0.947, 0.001), A.selfCompletion);
 check('自驱指标 > 指标（两口径可辨）', A.selfTarget > A.target, '');
 
 // ---- 三板块拆分 ----
-check('仅营业员「指标」= 20,500,000', near(all.boards.clerk.target, 20500000), all.boards.clerk.target);
+check('仅营业员「指标」= 20,200,000（D33 分解块 9 人合计）', near(all.boards.clerk.target, 20200000), all.boards.clerk.target);
 check('仅营业员「自驱指标」= 22,301,400', near(all.boards.clerk.selfTarget, 22301400), all.boards.clerk.selfTarget);
-check('导购「指标」= 2,370,000', near(all.boards.guide.target, 2370000), all.boards.guide.target);
+check('导购「指标」= 1,650,000（D33 分解块：卢好意）', near(all.boards.guide.target, 1650000), all.boards.guide.target);
+check('Excel 勾稽：全厅 = 营业员端 + 导购端', near(all.checksum, 0), all.checksum);
 check('导购「自驱指标」= 3,182,800', near(all.boards.guide.selfTarget, 3182800), all.boards.guide.selfTarget);
 check('三板块「指标」之和 = 全厅指标（2287 万）',
   near(all.boards.clerk.target + all.boards.guide.target, A.target), '');
@@ -73,6 +77,24 @@ check('快照 targets 全年合计 = 25,484,200（源表自驱口径）', near(t
 let asum = 0;
 Object.keys(RAW.annualTargets || {}).forEach(k => { asum += Number(RAW.annualTargets[k].year) || 0; });
 check('快照 annualTargets 合计 = 22,870,000（源表年度指标）', near(asum, 22870000), asum);
+
+// ---- Excel 年度口径源文件校验 ----
+const fsx = require('fs');
+const pth = require('path');
+const EXA = pth.join(ROOT, 'assets', 'excel_annual.json');
+check('Excel 年度口径文件存在（assets/excel_annual.json）', fsx.existsSync(EXA));
+if (fsx.existsSync(EXA)) {
+  const ea = JSON.parse(fsx.readFileSync(EXA, 'utf8'));
+  check('Excel 名册 15 人', ea.people.length === 15, String(ea.people.length));
+  check('Excel 名册含「庾婉文」', ea.people.some(p => p.name === '庾婉文'));
+  check('Excel 名册含「范方秋」', ea.people.some(p => p.name === '范方秋'));
+  check('Excel 全厅指标 = 21,850,000（D33 合计）', near(ea.boards.all.target, 21850000), String(ea.boards.all.target));
+  check('Excel 全厅完成情况 = 24,123,457.23', near(ea.boards.all.total, 24123457.23), String(ea.boards.all.total));
+  check('Excel 自驱指标 = 25,484,200', near(ea.boards.all.selfTarget, 25484200), String(ea.boards.all.selfTarget));
+  check('Excel 指标来源标注 D33', /D33/.test(ea.meta.indicator_source || ''), ea.meta.indicator_source);
+}
+check('Excel 年度口径生成器存在（tools/build_excel_annual.js）',
+  fsx.existsSync(pth.join(ROOT, 'tools', 'build_excel_annual.js')));
 
 console.log('\n---- ' + pass + ' PASS / ' + fail + ' FAIL ----');
 process.exit(fail ? 1 : 0);

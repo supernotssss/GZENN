@@ -410,8 +410,6 @@ HOME_INLINE = HOME_INLINE + HOME_SCHED_INLINE
 
 HOME_SUMMARY = '''  <div class="sm-card" id="smCard">
     <h2><span class="no">总</span>全期业绩与指标 · 三视角</h2>
-    <p class="desc">同一统计期间下，先看整个营业厅（营业员 + 导购），再分别看仅营业员与导购；三组各自独立口径，全厅 = 营业员 + 导购。切换下方粒度 / 期间 / 口径，三板块同步更新。</p>
-    <p class="desc" style="margin-top:6px"><b>指标</b>＝源表「营业厅个人完成」的「2026年指标」（公司/厅里下达，全厅 2,287 万）；<b>自驱指标</b>＝12 个月「X月目标」分解累加（团队自行分解，全厅 2,548 万）。两个数同时给出，便于对照下达口径与自驱口径的完成度。</p>
     <div class="sm-controls" id="smControls"></div>
     <div class="sm-meta" id="smMeta">正在初始化…</div>
     <div class="sm-boards" id="smBoards"></div>

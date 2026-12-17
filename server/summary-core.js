@@ -223,6 +223,48 @@
       attendDays: allDays
     };
 
+    // ---- 全期（ALL）改用 Excel 年度口径 ----
+    // 权威源：源工作簿「营业厅个人完成」的 2026 年指标（D33 分解块合计）
+    //        与相应完成情况（每人 12 个月「X月合计」之和）。
+    // 非全期（日/周/月/季/半年）仍用日级快照 + Excel 月度/季度指标分解。
+    const EA = (RAW.excelAnnual && RAW.excelAnnual.boards) || null;
+    if (gran === 'all' && EA && EA.all) {
+      const mk = (key, scope, base) => {
+        const b = EA[key] || {};
+        const days = base.attendDays || 0;
+        return Object.assign({}, base, {
+          scope: scope,
+          headcount: b.headcount != null ? b.headcount : base.headcount,
+          total: b.total != null ? b.total : base.total,
+          target: b.target != null ? b.target : base.target,
+          selfTarget: b.selfTarget != null ? b.selfTarget : base.selfTarget,
+          completion: b.completion != null ? b.completion : base.completion,
+          selfCompletion: b.selfCompletion != null ? b.selfCompletion : base.selfCompletion,
+          avgPerf: (b.headcount && b.total != null) ? Math.round(b.total / b.headcount * 100) / 100 : base.avgPerf,
+          avgDaily: days ? Math.round((b.total != null ? b.total : base.total) / days * 100) / 100 : base.avgDaily,
+          excelBased: true,
+        });
+      };
+      const allX = mk('all', '全厅', all);
+      const clerkX = mk('clerk', '仅营业员', clerk);
+      const guideX = mk('guide', '导购', guide);
+      return {
+        meta: {
+          period, gran, mode,
+          periodLabel: '全期',
+          dataStart: RAW.meta.start,
+          dataEnd: RAW.meta.end,
+          generatedAt: new Date().toISOString(),
+          dataSource: 'excel',
+          excelIndicatorSource: (RAW.excelAnnual.meta || {}).indicator_source || '',
+          note: '全期口径取自源工作簿「营业厅个人完成」：指标＝D33 年度下达（2185 万），完成情况＝12 个月「X月合计」之和',
+        },
+        boards: { all: allX, clerk: clerkX, guide: guideX },
+        periods,
+        checksum: Math.round((allX.total - clerkX.total - guideX.total) * 100) / 100
+      };
+    }
+
     return {
       meta: {
         period, gran, mode,
