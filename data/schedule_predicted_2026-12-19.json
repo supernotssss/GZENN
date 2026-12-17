@@ -1,7 +1,7 @@
 {
  "target_date": "2026-12-19",
  "weekday": 5,
- "generated_at": "2026-12-17T17:14:17",
+ "generated_at": "2026-12-17T17:47:27",
  "source": "_archive/schedule_real.json",
  "basis": {
   "same_weekday_samples": [
@@ -29,8 +29,8 @@
    "rule": "用当天的**单日**公平分最低者上 C 班（当天排后天）；优先避开最近 7 天已上过 C 班的人｜⚠ 依据日 2026-12-17 的单日公平分未生成（业绩未落地），已回退到 2026-12-16",
    "formula": "F = 50 × (0.625×R + 0.375×C) × K（单日口径）",
    "granularity": "单日（不使用月度/多日平均）",
-   "candidate_f": 59.44,
-   "rank": 3,
+   "candidate_f": 61.47,
+   "rank": 4,
    "c_shift_pool": [
     "刘凤枚",
     "卢小慧",
@@ -75,6 +75,7 @@
    ],
    "recent_c_shift": [
     "刘凤枚",
+    "卢小慧",
     "张婉珊",
     "张静霞",
     "范嘉欣",
@@ -145,7 +146,7 @@
    "hall_raw": "曙光路营业厅",
    "hall_code": "SGL",
    "hall_name": "曙光路",
-   "shift_code": "C",
+   "shift_code": "全天",
    "attendance_status": 1,
    "confidence": 1.0,
    "samples": [
@@ -166,7 +167,7 @@
    "hall_raw": "曙光路营业厅",
    "hall_code": "SGL",
    "hall_name": "曙光路",
-   "shift_code": "全天",
+   "shift_code": "C",
    "attendance_status": 1,
    "confidence": 1.0,
    "samples": [

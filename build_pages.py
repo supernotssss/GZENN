@@ -263,17 +263,92 @@ def make_page(fname, title, head_html, body_cards, inline=''):
                .replace('__FOOT__', FOOTL)
                .replace('__MODALS__', MODALSH)
                .replace('__INLINE__', inline))
+    html = to_gray(html)
     io.open(fname, 'w', encoding='utf-8', newline='\n').write(html)
     print('written', fname, len(html))
 
+# ---------- 6.9 黑白主题：构建期灰阶化 ----------
+# 目标：整站呈现黑白系列、简约专业。
+# 做法：把 CSS 与所有内联色（--kc 等）统一转换为灰阶：
+#   1) 关键色按 GRAY_OVERRIDE 定向映射（品牌色 → 近黑，语义色 → 不同灰阶，保留层级）
+#   2) 其余 hex 一律按亮度转灰（保证零残留彩色）
+#   3) rgba() 的 RGB 分量同样转灰，保留透明度
+import re as _re
+
+GRAY_OVERRIDE = {
+    # 品牌蓝 → 近黑（主色/深色/浅色）
+    '#0e2a69': '#111111', '#1d4ed8': '#1a1a1a', '#2563eb': '#111111', '#3b82f6': '#3a3a3a',
+    '#0ea5e9': '#4a4a4a', '#6366f1': '#2e2e2e', '#8b5cf6': '#5a5a5a', '#ec4899': '#6b6b6b',
+    # 语义色 → 灰阶阶梯（好/差/警示仍可区分，但无彩色）
+    '#10b981': '#4a4a4a', '#059669': '#3a3a3a', '#047857': '#2f2f2f', '#0f766e': '#353535',
+    '#f59e0b': '#5c5c5c', '#b45309': '#404040', '#92400e': '#2d2d2d', '#d97706': '#4f4f4f',
+    '#dc2626': '#1a1a1a', '#b91c1c': '#111111',
+    # 浅色背景 → 中性浅灰
+    '#eef4ff': '#f2f2f2', '#eff6ff': '#f2f2f2', '#f0f6ff': '#f2f2f2', '#f8fbff': '#f5f5f5',
+    '#f8fafc': '#f5f5f5', '#f8fafd': '#f5f5f5', '#f7f9fd': '#f4f4f4', '#f3f6fc': '#f4f4f4',
+    '#f1f5fa': '#ededed', '#f1f5f9': '#ededed', '#e7f7f0': '#ededed', '#fee9e9': '#ededed',
+    '#feecec': '#ededed', '#fef3c7': '#f0f0f0', '#fffbeb': '#f3f3f3', '#fff5f5': '#f4f4f4',
+    '#fffafa': '#f6f6f6', '#fde68a': '#e4e4e4', '#fecaca': '#e4e4e4',
+    '#dbe3ef': '#e3e3e3', '#dbe6f7': '#e3e3e3', '#bfdbfe': '#dcdcdc', '#c7d2fe': '#dcdcdc',
+    '#e0e7ff': '#ededed', '#e5e7eb': '#e9e9e9', '#e2e8f0': '#e6e6e6',
+    # 文字色 → 中性灰
+    '#0f172a': '#111111', '#1e293b': '#1f1f1f', '#334155': '#2f2f2f', '#475569': '#3f3f3f',
+    '#64748b': '#4a4a4a', '#94a3b8': '#8a8a8a', '#7c8798': '#6f6f6f',
+}
+
+
+def _hex_to_gray(h):
+    h = h.lstrip('#')
+    if len(h) == 3:
+        h = ''.join(c * 2 for c in h)
+    if len(h) != 6:
+        return None
+    try:
+        r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    except ValueError:
+        return None
+    lum = round(0.2126 * r + 0.7152 * g + 0.0722 * b)
+    return '#%02x%02x%02x' % (lum, lum, lum)
+
+
+def to_gray(text):
+    """把文本中的彩色 hex / rgba 转为灰阶"""
+    if not text:
+        return text
+
+    def sub_hex(m):
+        raw = m.group(0)
+        key = raw.lower()
+        if key in GRAY_OVERRIDE:
+            return GRAY_OVERRIDE[key]
+        g = _hex_to_gray(raw)
+        return g if g else raw
+
+    # lookbehind：避免误伤 href="#abc" / id="dad" 之类的锚点与元素 id
+    text = _re.sub(r'(?<!href=")(?<!id=")(?<!name=")(?<!url\(#)#[0-9a-fA-F]{6}\b', sub_hex, text)
+    text = _re.sub(r'(?<!href=")(?<!id=")(?<!name=")(?<!url\(#)#[0-9a-fA-F]{3}\b', sub_hex, text)
+
+    def sub_rgba(m):
+        r, g, b, a = m.group(1), m.group(2), m.group(3), m.group(4)
+        lum = round(0.2126 * int(r) + 0.7152 * int(g) + 0.0722 * int(b))
+        return 'rgba(%d,%d,%d,%s)' % (lum, lum, lum, a)
+
+    return _re.sub(r'rgba?\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)', sub_rgba, text)
+
+
 # ---------- 7. 写共享资产 ----------
 os.makedirs('assets', exist_ok=True)
-io.open('assets/app.css', 'w', encoding='utf-8', newline='\n').write(CSS.strip() + '\n')
+io.open('assets/app.css', 'w', encoding='utf-8', newline='\n').write(to_gray(CSS).strip() + '\n')
 io.open('assets/engine.js', 'w', encoding='utf-8', newline='\n').write(
-    ENGINE.strip() + '\n\n/* 供 summary.js 复用内嵌快照（三板块离线降级与期间枚举）*/\ntry{ window.RAW = RAW; }catch(e){}\n')
-io.open('assets/fscore.js', 'w', encoding='utf-8', newline='\n').write(FSCORE_JS.strip() + '\n')
-io.open('assets/portal.js', 'w', encoding='utf-8', newline='\n').write(PRT.strip() + '\n')
-io.open('assets/schedule.js', 'w', encoding='utf-8', newline='\n').write(SCHEDULE_JS + '\n')
+    to_gray(ENGINE.strip() + '\n\n/* 供 summary.js 复用内嵌快照（三板块离线降级与期间枚举）*/\ntry{ window.RAW = RAW; }catch(e){}\n'))
+io.open('assets/fscore.js', 'w', encoding='utf-8', newline='\n').write(to_gray(FSCORE_JS.strip()) + '\n')
+io.open('assets/portal.js', 'w', encoding='utf-8', newline='\n').write(to_gray(PRT.strip()) + '\n')
+io.open('assets/schedule.js', 'w', encoding='utf-8', newline='\n').write(to_gray(SCHEDULE_JS) + '\n')
+# 独立维护的三板块模块同样纳入灰阶（幂等：已是灰阶的值不在映射表内，不会二次变化）
+for _f in ('assets/summary.js', 'assets/summary.css'):
+    if os.path.isfile(_f):
+        _t = io.open(_f, encoding='utf-8').read()
+        io.open(_f, 'w', encoding='utf-8', newline='\n').write(to_gray(_t))
 print('assets ok', os.path.getsize('assets/engine.js'), os.path.getsize('assets/schedule.js'))
 
 # ---------- 8. 生成各页面 ----------

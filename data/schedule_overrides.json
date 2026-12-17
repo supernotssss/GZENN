@@ -29,9 +29,9 @@
       { "person_name": "郑珊",     "hall_code": "SL",  "hall_name": "狮岭",   "shift_code": "A",   "tentative": false, "remark": "管理员指定" },
       { "person_name": "张婉珊",   "hall_code": "SL",  "hall_name": "狮岭",   "shift_code": "B",   "tentative": false, "remark": "管理员指定" },
 
-      { "person_name": "卢好意",   "hall_code": "SGL", "hall_name": "曙光路", "shift_code": "全天", "tentative": true,  "remark": "未在补充说明中列出（历史 345/350 在曙光路，近乎全勤）→ 按默认厅推定，待确认" },
-      { "person_name": "温静欣",   "hall_code": "FHN", "hall_name": "凤凰南", "shift_code": "全天", "tentative": true,  "remark": "未在补充说明中列出（历史 191/282 在凤凰南）→ 按默认厅推定，待确认" },
-      { "person_name": "卢小慧",   "hall_code": "SL",  "hall_name": "狮岭",   "shift_code": "全天", "tentative": true,  "remark": "未在补充说明中列出（12-14~12-16 连续在狮岭）→ 按默认厅推定，待确认" }
+      { "person_name": "卢好意",   "hall_code": "SGL", "hall_name": "曙光路", "shift_code": "全天", "tentative": true,  "remark": "未在补充说明中列出（历史 345/350 在曙光路，近乎全勤；周一至周五固定在曙光路当导购）→ 按默认厅推定，待确认" },
+      { "person_name": "温静欣",   "hall_code": "FHN", "hall_name": "凤凰南", "shift_code": "全天", "tentative": true,  "remark": "未在补充说明中列出（历史 191/282 在凤凰南；周一至周五固定在凤凰南当导购）→ 按默认厅推定，待确认" },
+      { "person_name": "卢小慧",   "hall_code": "SGL", "hall_name": "曙光路", "shift_code": "C",   "tentative": false, "remark": "管理员指定：17 号上 C 班；无固定营业厅，默认在曙光路" }
     ]
   }
 }

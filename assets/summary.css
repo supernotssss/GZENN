@@ -1,28 +1,28 @@
 /* 首页三板块：全期业绩与指标 */
 .sm-card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh);padding:20px 22px;margin-bottom:18px}
 .sm-card>h2{margin:0 0 4px;font-size:16px;font-weight:700;display:flex;align-items:center;gap:9px}
-.sm-card>h2 .no{display:inline-flex;width:22px;height:22px;border-radius:7px;background:#eef4ff;color:var(--brand);
+.sm-card>h2 .no{display:inline-flex;width:22px;height:22px;border-radius:7px;background:#f2f2f2;color:var(--brand);
   align-items:center;justify-content:center;font-size:12px;font-weight:800}
 .sm-card>.desc{color:var(--sub);font-size:12.5px;margin:0 0 14px}
-.sm-controls{display:flex;flex-wrap:wrap;gap:10px 22px;padding:12px 14px;background:#f8fafd;border:1px solid var(--line);
+.sm-controls{display:flex;flex-wrap:wrap;gap:10px 22px;padding:12px 14px;background:#f5f5f5;border:1px solid var(--line);
   border-radius:12px;margin-bottom:16px}
 .sm-ctrl-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .sm-k{font-size:11.5px;color:var(--sub);font-weight:600;white-space:nowrap}
 .sm-segs{display:inline-flex;gap:4px;flex-wrap:wrap}
-.sm-seg{font-family:inherit;font-size:12px;font-weight:600;color:var(--sub);background:#fff;border:1px solid var(--line);
+.sm-seg{font-family:inherit;font-size:12px;font-weight:600;color:var(--sub);background:#ffffff;border:1px solid var(--line);
   border-radius:8px;padding:5px 11px;cursor:pointer;transition:.15s}
-.sm-seg:hover{color:var(--ink);border-color:#cbd7e8}
-.sm-seg.on{color:#fff;background:var(--brand);border-color:var(--brand)}
+.sm-seg:hover{color:var(--ink);border-color:#d6d6d6}
+.sm-seg.on{color:#ffffff;background:var(--brand);border-color:var(--brand)}
 .sm-val{font-size:12.5px;font-weight:600;color:var(--ink)}
-.sm-controls select{font-family:inherit;font-size:12.5px;color:var(--ink);background:#fff;border:1px solid var(--line);
+.sm-controls select{font-family:inherit;font-size:12.5px;color:var(--ink);background:#ffffff;border:1px solid var(--line);
   border-radius:8px;padding:5px 10px}
 .sm-meta{font-size:11.5px;color:var(--sub);margin-bottom:14px}
 .sm-meta b{color:var(--ink);font-weight:600}
-.sm-meta b.ok{color:#0d9488}.sm-meta b.bad{color:#dc2626}
+.sm-meta b.ok{color:#767676}.sm-meta b.bad{color:#1a1a1a}
 .sm-boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
-.sm-board{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);overflow:hidden;
+.sm-board{background:#ffffff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);overflow:hidden;
   border-top:3px solid var(--smc,var(--brand))}
-.sm-bh{padding:13px 15px 11px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#fff,#fbfcfe)}
+.sm-bh{padding:13px 15px 11px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#ffffff,#fcfcfc)}
 .sm-bt{font-size:14px;font-weight:700;color:var(--ink)}
 .sm-bsub{font-size:11px;color:var(--muted);margin-top:3px}
 .sm-metrics{padding:6px 15px 12px}

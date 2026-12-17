@@ -465,7 +465,7 @@ var DBFROM = (function () {
         '<label>业绩日期<input type="date" id="gxp_work_date" value="' + h(defDate) + '"></label>' +
         '<label>员工姓名<select id="gxp_person_name">' + names + '</select></label>' +
         PF.map(function (f) { return '<label>' + h(f.l) + '<input type="number" min="0" step="0.01" id="gxp_f_' + f.k + '" value="' + h(row[f.k] != null ? row[f.k] : 0) + '"></label>'; }).join('') +
-        '<label>合计（自动计算）<input id="gxp_total" readonly value="' + money(row.raw_total || 0) + '" style="background:#f1f5f9"></label>' +
+        '<label>合计（自动计算）<input id="gxp_total" readonly value="' + money(row.raw_total || 0) + '" style="background:#ededed"></label>' +
       '</div><div class="gxp-actions">' +
         '<button class="gxp-btn pri" id="gxpDoSubmit">' + (editing ? '重新提交审核' : '提交审核') + '</button>' +
         '<button class="gxp-btn" id="gxpDoDraft">暂存草稿</button>' +
