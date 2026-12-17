@@ -107,5 +107,52 @@ if (has(fscorePy)) {
   check('公平分工具输出 C 班候选（按 F 升序）', /C 班候选/.test(t));
 }
 
+// ---------- 6) C 班候选池排除指定人员（2026-12-17 用户指定）----------
+const C_SHIFT_BLOCKED = ['郑珊', '高韵甜', '陈嘉文'];
+if (has(PREDICT)) {
+  const pj = JSON.parse(read(PREDICT));
+  const meta = pj.meta && pj.meta.predicted_days ? Object.values(pj.meta.predicted_days)[0] : null;
+  const basis = meta && meta.c_shift_basis;
+  check('C 班依据登记了排除名单', !!(basis && Array.isArray(basis.c_shift_excluded)),
+    JSON.stringify(basis && basis.c_shift_excluded || null));
+  C_SHIFT_BLOCKED.forEach(nm => {
+    check('排除名单含「' + nm + '」',
+      !!(basis && (basis.c_shift_excluded || []).indexOf(nm) >= 0),
+      JSON.stringify(basis && basis.c_shift_excluded || null));
+  });
+  const cands = (basis && basis.candidates) || [];
+  check('C 班候选序列非空', cands.length > 0, String(cands.length));
+  C_SHIFT_BLOCKED.forEach(nm => {
+    check('「' + nm + '」不在 C 班候选序列中',
+      !cands.some(c => c.name === nm),
+      cands.map(c => c.name).join(','));
+  });
+  check('实际 C 班人选不在排除名单中',
+    !!(meta && C_SHIFT_BLOCKED.indexOf(meta.c_shift_person) < 0),
+    meta && meta.c_shift_person);
+  // 源表佐证：这三人在全年 C 班记录中应为 0 次
+  if (has(REAL)) {
+    const real = JSON.parse(read(REAL));
+    const cHist = (real.rows || []).filter(r => r.shift_code === 'C');
+    C_SHIFT_BLOCKED.forEach(nm => {
+      const n = cHist.filter(r => String(r.person_name).trim() === nm).length;
+      check('源表佐证：「' + nm + '」全年 C 班记录为 0 次', n === 0, String(n));
+    });
+    const histRoster = [...new Set(cHist.map(r => String(r.person_name).trim()))];
+    check('排除三人后，C 班候选池与源表历史 C 班人员一致',
+      C_SHIFT_BLOCKED.every(nm => histRoster.indexOf(nm) < 0),
+      histRoster.join(','));
+  }
+}
+// 公平分工具里的排除常量必须存在
+const fsPy = path.join(ROOT, 'tools', 'daily_fscore.py');
+if (has(fsPy)) {
+  const t = read(fsPy);
+  check('公平分工具定义了 C 班排除名单常量', /C_SHIFT_EXCLUDED/.test(t));
+  C_SHIFT_BLOCKED.forEach(nm => {
+    check('公平分工具的排除名单含「' + nm + '」', t.indexOf("'" + nm + "'") >= 0);
+  });
+}
+
 console.log('\n---- ' + pass + ' PASS / ' + fail + ' FAIL ----');
 process.exit(fail ? 1 : 0);

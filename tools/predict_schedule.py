@@ -66,8 +66,13 @@ def load_daily_fscore(day):
         return None
 
 
-def recent_c_shift_people(rows, target_date, lookback=14):
-    """目标日期前 lookback 天内已上过 C 班的人（用于轮转回避）"""
+def recent_c_shift_people(rows, target_date, lookback=7):
+    """目标日期前 lookback 天内已上过 C 班的人（用于轮转回避）
+
+    lookback 默认 7 天：C 班池 7 人、每天 1 人 → 轮转周期约 7 天。
+    若用 14 天，窗口会把整池人全部覆盖，回避规则永远退化（free 恒为空），
+    实际等价于"纯 F 分最低"。7 天才能真正起到"避开刚上过的人"的作用。
+    """
     td = datetime.date.fromisoformat(target_date)
     lo = (td - datetime.timedelta(days=lookback)).isoformat()
     out = set()
@@ -208,7 +213,10 @@ def main():
     c_basis = None
     recent_c = recent_c_shift_people(rows, target)
     if ref_c_count > 0:
-        cands = [p for p in fs['ranking']] if fs else []
+        # 候选池 = 参与排名者 − 指定不上 C 班的人员（权威名单来自 daily_fscore 的输出）
+        c_shift_excluded = set(fs.get('c_shift_excluded') or []) if fs else set()
+        cands = [p for p in fs['ranking']
+                 if p['name'] not in c_shift_excluded] if fs else []
         if cands:
             # 优先避开最近已上 C 班的人；若所有人都上过，则按 F 分最低
             free = [p for p in cands if p['name'] not in recent_c]
@@ -216,13 +224,16 @@ def main():
             c_pick = pick['name']
             c_basis = {
                 'fscore_date': fs_day,
-                'rule': '当日公平分最低者上 C 班（优先避开最近 14 天已上过 C 班的人）',
+                'rule': '当日公平分最低者上 C 班（优先避开最近 7 天已上过 C 班的人；'
+                        '并排除指定不上 C 班的人员）',
                 'formula': fs['formula'],
                 'candidate_f': pick['F'],
                 'rank': pick['rank'],
                 'candidates': [{'name': p['name'], 'F': p['F'], 'hall': p['hall']}
                                for p in cands[:5]],
+                'c_shift_excluded': sorted(c_shift_excluded),
                 'recent_c_shift': sorted(recent_c),
+                'recent_c_shift_lookback_days': 7,
             }
         else:
             c_basis = {'fscore_date': fs_day, 'rule': '缺当日公平分数据，未指定 C 班人选',

@@ -68,6 +68,13 @@ tools/verify_excel_vs_db.js ──逐字段比对──▶ 一致性报告
 | 个人每日表（13 张） | 51,55 / 39 / 43 / 35 / 31 / 47 / 17,22,27 / 57 | `hall_daily_perf` | `insurance` / `self_valve` / `ai_valve` / `gas_alarm` / `buried_pipe` / `insulation_head` / `geruite` / `raw_total` |
 | 营业厅个人完成 | 第 7 + (月-1)×15 列 | `hall_monthly_target` | `target`（保险口径） |
 
+### C 班人选规则
+
+- 候选池 = **参与排名且未被指定排除**的人；排除名单见 `tools/daily_fscore.py` 的 `C_SHIFT_EXCLUDED`
+  （当前：**郑珊 / 高韵甜 / 陈嘉文** 不上 C 班，但仍参与 F 分计算与排名展示）
+- 源表佐证：全年 273 条 C 班记录中，上述三人均为 **0 次**；历史 C 班人员恰为其余 7 人
+- 选人：当日公平分最低者优先，并回避最近 **7 天**已上过 C 班的人（7 天 = 池规模 = 一个轮转周期）
+
 口径要点：
 
 - **业务项→Excel 列映射只有 6 项有来源**：`蓝牙卡 / 生态美的 / E安卫士 / 生态欧派` 在源表中无对应列，恒为 0。

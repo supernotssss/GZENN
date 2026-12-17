@@ -1,7 +1,7 @@
 {
  "date": "2026-12-16",
  "weekday": "三",
- "generated_at": "2026-12-17T16:23:18",
+ "generated_at": "2026-12-17T16:53:17",
  "formula": "F = 50 × (0.625×R + 0.375×C) × K（单日口径）",
  "R_def": "R = 当日创值 ÷ 同厅当日人日创值中位数",
  "C_def": "C = clamp(当日创值 ÷ (当月目标 ÷ 当月工作日数), 0.6, 1.5)",
@@ -11,6 +11,11 @@
   "范嘉欣",
   "卢好意",
   "温静欣"
+ ],
+ "c_shift_excluded": [
+  "郑珊",
+  "高韵甜",
+  "陈嘉文"
  ],
  "hall_stats": {
   "曙光路": {
@@ -30,7 +35,8 @@
    "hall": "曙光路",
    "v": 0.0,
    "F": null,
-   "note": "当日班次为「白云」，已在执行特殊任务，不参与 C 班候选"
+   "note": "当日班次为「白云」，已在执行特殊任务，不参与 C 班候选",
+   "c_shift_eligible": true
   },
   {
    "name": "卢小慧",
@@ -42,7 +48,9 @@
    "C": 1.5,
    "K": 0.9627,
    "F": 59.44,
-   "rank": 5
+   "c_shift_eligible": true,
+   "rank": 5,
+   "c_rank": 3
   },
   {
    "name": "姚凯琳",
@@ -54,14 +62,17 @@
    "C": 1.5,
    "K": 1.1998,
    "F": 61.47,
-   "rank": 6
+   "c_shift_eligible": true,
+   "rank": 6,
+   "c_rank": 4
   },
   {
    "name": "张婉珊",
    "hall": "",
    "v": 0.0,
    "F": null,
-   "note": "当日班次为「休」，已在执行特殊任务，不参与 C 班候选"
+   "note": "当日班次为「休」，已在执行特殊任务，不参与 C 班候选",
+   "c_shift_eligible": true
   },
   {
    "name": "张静霞",
@@ -73,7 +84,9 @@
    "C": 1.4443,
    "K": 1.0364,
    "F": 63.38,
-   "rank": 7
+   "c_shift_eligible": true,
+   "rank": 7,
+   "c_rank": 5
   },
   {
    "name": "谢婉芳",
@@ -85,7 +98,9 @@
    "C": 1.2051,
    "K": 1.0364,
    "F": 52.88,
-   "rank": 3
+   "c_shift_eligible": true,
+   "rank": 3,
+   "c_rank": 2
   },
   {
    "name": "郑珊",
@@ -97,6 +112,7 @@
    "C": 0.7093,
    "K": 0.9627,
    "F": 40.61,
+   "c_shift_eligible": false,
    "rank": 2
   },
   {
@@ -109,7 +125,9 @@
    "C": 0.6,
    "K": 1.0364,
    "F": 28.48,
-   "rank": 1
+   "c_shift_eligible": true,
+   "rank": 1,
+   "c_rank": 1
   },
   {
    "name": "陈嘉文",
@@ -121,6 +139,7 @@
    "C": 0.8255,
    "K": 1.0364,
    "F": 53.88,
+   "c_shift_eligible": false,
    "rank": 4
   },
   {
@@ -133,6 +152,7 @@
    "C": 1.5,
    "K": 1.1998,
    "F": 81.01,
+   "c_shift_eligible": false,
    "rank": 8
   }
  ],
@@ -142,56 +162,101 @@
    "name": "陈丽花",
    "F": 28.48,
    "hall": "曙光路",
-   "v": 4787.0
+   "v": 4787.0,
+   "c_shift_eligible": true
   },
   {
    "rank": 2,
    "name": "郑珊",
    "F": 40.61,
    "hall": "狮岭",
-   "v": 8327.0
+   "v": 8327.0,
+   "c_shift_eligible": false
   },
   {
    "rank": 3,
    "name": "谢婉芳",
    "F": 52.88,
    "hall": "曙光路",
-   "v": 8383.0
+   "v": 8383.0,
+   "c_shift_eligible": true
   },
   {
    "rank": 4,
    "name": "陈嘉文",
    "F": 53.88,
    "hall": "曙光路",
-   "v": 10767.0
+   "v": 10767.0,
+   "c_shift_eligible": false
   },
   {
    "rank": 5,
    "name": "卢小慧",
    "F": 59.44,
    "hall": "狮岭",
-   "v": 9692.0
+   "v": 9692.0,
+   "c_shift_eligible": true
   },
   {
    "rank": 6,
    "name": "姚凯琳",
    "F": 61.47,
    "hall": "凤凰",
-   "v": 12259.0
+   "v": 12259.0,
+   "c_shift_eligible": true
   },
   {
    "rank": 7,
    "name": "张静霞",
    "F": 63.38,
    "hall": "曙光路",
-   "v": 10047.0
+   "v": 10047.0,
+   "c_shift_eligible": true
   },
   {
    "rank": 8,
    "name": "高韵甜",
    "F": 81.01,
    "hall": "凤凰",
-   "v": 20895.0
+   "v": 20895.0,
+   "c_shift_eligible": false
+  }
+ ],
+ "c_candidates": [
+  {
+   "c_rank": 1,
+   "name": "陈丽花",
+   "F": 28.48,
+   "hall": "曙光路",
+   "v": 4787.0
+  },
+  {
+   "c_rank": 2,
+   "name": "谢婉芳",
+   "F": 52.88,
+   "hall": "曙光路",
+   "v": 8383.0
+  },
+  {
+   "c_rank": 3,
+   "name": "卢小慧",
+   "F": 59.44,
+   "hall": "狮岭",
+   "v": 9692.0
+  },
+  {
+   "c_rank": 4,
+   "name": "姚凯琳",
+   "F": 61.47,
+   "hall": "凤凰",
+   "v": 12259.0
+  },
+  {
+   "c_rank": 5,
+   "name": "张静霞",
+   "F": 63.38,
+   "hall": "曙光路",
+   "v": 10047.0
   }
  ]
 }
