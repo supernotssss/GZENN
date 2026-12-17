@@ -111,7 +111,9 @@
 
     var url = CFG.base + '/db/' + encodeURIComponent(this.table) + (q.length ? '?' + q.join('&') : '');
     var headers = { 'Content-Type': 'application/json' };
-    if (CFG.token) headers['Authorization'] = 'Bearer ' + CFG.token;
+    /* 用专用头传递用户 token：托管平台可能给服务注入自己的 Authorization 头，
+       直接透传会让上游认为"token 属于另一个客户端"。后端只认这个头。 */
+    if (CFG.token) headers['X-WB-User-Token'] = CFG.token;
     var init = { method: method, headers: headers, credentials: 'same-origin' };
     if (method !== 'GET' && this.payload !== undefined) init.body = JSON.stringify(this.payload);
 

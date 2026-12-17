@@ -41,9 +41,11 @@ function arg(name, def) {
 const CONFIG = {
   port: Number(arg('port', envOr('PORT', '8799'))),
   host: envOr('HOST', '0.0.0.0'),
-  endpoint: envOr('WB_ENDPOINT', '').replace(/\/+$/, ''),
-  publishableKey: envOr('WB_PUBLISHABLE_KEY', ''),
-  appId: envOr('WB_APP_ID', ''),
+  // 默认值指向本应用自身的 WorkBuddy 托管地址；部署到单端口沙箱时无需额外注入环境变量。
+  // publishable key 是 WorkBuddy 认证 SDK 的公开接入凭证（前端也会持有），写操作仍由数据库 RLS 把关。
+  endpoint: envOr('WB_ENDPOINT', 'https://wbapp-nsiy9rtoyypi0fd5r9q1kj.app.workbuddy.host').replace(/\/+$/, ''),
+  publishableKey: envOr('WB_PUBLISHABLE_KEY', 'wbpk_NSIy9rtoYyPI0fD5r9q1kj_c2njuCtbP1Tuq9VjP5SJImRKyr0XqHQP'),
+  appId: envOr('WB_APP_ID', 'wbapp_NSIy9rtoYyPI0fD5r9q1kj'),
   requireTokenForWrite: envOr('WB_REQUIRE_TOKEN_FOR_WRITE', '1') !== '0',
   auditLog: envOr('WB_AUDIT_LOG', ''),
   maxBodyBytes: Number(envOr('WB_MAX_BODY_BYTES', String(4 * 1024 * 1024)))
@@ -122,10 +124,12 @@ async function proxyDb(req, res, table, query) {
     });
   }
   const method = req.method.toUpperCase();
-  const auth = req.headers['authorization'] || '';
+  // 用户 token 只从专用头取：托管平台会给服务注入自己的 Authorization 头，
+  // 直接透传会让上游判定"session 属于另一个客户端"（invalid_grant）。
+  const userToken = req.headers['x-wb-user-token'] || '';
   const isWrite = method !== 'GET';
-  if (isWrite && CONFIG.requireTokenForWrite && !/^Bearer\s+\S+/i.test(auth)) {
-    audit('DENY write without token ' + method + ' ' + table);
+  if (isWrite && CONFIG.requireTokenForWrite && !userToken) {
+    audit('DENY write without user token ' + method + ' ' + table);
     return sendJSON(res, 401, {
       error: 'unauthenticated',
       message: '写操作需要登录用户凭据：请先登录 WorkBuddy 账号，前端会把 access_token 随请求带上'
@@ -138,7 +142,7 @@ async function proxyDb(req, res, table, query) {
     'x-wb-webapp-access-key': CONFIG.publishableKey,
     'Accept': 'application/json'
   };
-  if (auth) headers['Authorization'] = auth;
+  if (userToken) headers['Authorization'] = 'Bearer ' + userToken;
   if (isWrite) headers['Content-Type'] = 'application/json';
 
   let body;
@@ -205,6 +209,21 @@ const server = http.createServer(async (req, res) => {
       endpointHost: CONFIG.endpoint ? (() => { try { return new URL(CONFIG.endpoint).host; } catch (e) { return null; } })() : null,
       appId: CONFIG.appId || null,
       writeRequiresToken: CONFIG.requireTokenForWrite
+    });
+  }
+
+  // ---- 请求诊断（仅返回头名称与长度，不回显任何凭据）----
+  if (pathname === '/api/v1/debug/req') {
+    const auth = req.headers['authorization'] || '';
+    return sendJSON(res, 200, {
+      headerNames: Object.keys(req.headers).sort(),
+      hasAuthorization: !!auth,
+      authorizationLength: auth.length,
+      authorizationPrefix: auth ? auth.slice(0, 10) + '…' : null,
+      hasUserToken: !!req.headers['x-wb-user-token'],
+      host: req.headers['host'] || null,
+      origin: req.headers['origin'] || null,
+      referer: req.headers['referer'] || null
     });
   }
 
