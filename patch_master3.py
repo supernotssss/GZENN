@@ -28,6 +28,38 @@ ANALYTICS = '<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbud
 # 等行数替换：删除第三方统计 CDN 的同时保留一行注释，避免母版行号整体偏移
 ANALYTICS_TO = '<!-- 第三方统计 CDN 已移除（合规：WorkBuddy 依赖禁止清单） -->\r\n'
 
+# ---- 云 SDK 加载顺序：本地优先，第三方 CDN 兜底 ----
+SDK_OLD = """async function ensureSdk(){
+  if(window.WorkBuddyCloud) return true;
+  try{ await loadScript(CLOUD_SDK_CDN); }catch(e){}
+  if(window.WorkBuddyCloud) return true;
+  try{ await loadScript(CLOUD_SDK_LOCAL); }catch(e){}
+  return !!window.WorkBuddyCloud;
+}"""
+SDK_NEW = """async function ensureSdk(){
+  if(window.WorkBuddyCloud) return true;
+  /* 优先加载仓库内置的同版本 SDK（去掉第三方 CDN 依赖与 @dev 通道的版本漂移） */
+  try{ await loadScript(CLOUD_SDK_LOCAL); }catch(e){}
+  if(window.WorkBuddyCloud) return true;
+  try{ await loadScript(CLOUD_SDK_CDN); }catch(e){}
+  return !!window.WorkBuddyCloud;
+}"""
+
+
+def patch_crlf(text, old, new, label):
+    """按 CRLF 行尾做精确替换，幂等。"""
+    o = old.replace('\n', '\r\n')
+    n = new.replace('\n', '\r\n')
+    if o not in text:
+        if n in text:
+            print('SKIP (already applied): ' + label)
+            return text
+        raise SystemExit('NOT FOUND: ' + label)
+    if text.count(o) != 1:
+        raise SystemExit('NOT UNIQUE (%d): %s' % (text.count(o), label))
+    return text.replace(o, n)
+
+
 
 def main() -> int:
     text = io.open(MASTER, encoding='utf-8', newline='').read()
@@ -61,6 +93,9 @@ def main() -> int:
         print("SKIP (already applied): analytics CDN removed")
     else:
         print("WARN: analytics tag pattern changed, please inspect manually")
+
+    # ---- 3. 云 SDK 本地优先 ----
+    text = patch_crlf(text, SDK_OLD, SDK_NEW, 'SDK local-first')
 
     if text == orig:
         print("NO CHANGE")

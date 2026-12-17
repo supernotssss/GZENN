@@ -859,9 +859,10 @@ function loadScript(src){
 }
 async function ensureSdk(){
   if(window.WorkBuddyCloud) return true;
-  try{ await loadScript(CLOUD_SDK_CDN); }catch(e){}
-  if(window.WorkBuddyCloud) return true;
+  /* 优先加载仓库内置的同版本 SDK（去掉第三方 CDN 依赖与 @dev 通道的版本漂移） */
   try{ await loadScript(CLOUD_SDK_LOCAL); }catch(e){}
+  if(window.WorkBuddyCloud) return true;
+  try{ await loadScript(CLOUD_SDK_CDN); }catch(e){}
   return !!window.WorkBuddyCloud;
 }
 
