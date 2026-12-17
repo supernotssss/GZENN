@@ -976,3 +976,6 @@ gid("cloudClose").onclick=()=>cloudPanel.classList.remove("on");
 cloudPanel.onclick=e=>{ if(e.target===cloudPanel) cloudPanel.classList.remove("on"); };
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ cloudPanel.classList.remove("on"); verPanel.classList.remove("on"); } });
 initCloud();
+
+/* 供 summary.js 复用内嵌快照（三板块离线降级与期间枚举）*/
+try{ window.RAW = RAW; }catch(e){}

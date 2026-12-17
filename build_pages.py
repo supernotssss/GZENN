@@ -214,6 +214,7 @@ TPL = '''<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>__TITLE__</title>
 <link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/summary.css">
 </head>
 <body>
 __NAV__
@@ -228,6 +229,8 @@ __MODALS__
 <script src="assets/fscore.js"></script>
 <script src="assets/portal.js"></script>
 <script src="assets/schedule.js"></script>
+<script src="assets/summary-core.js"></script>
+<script src="assets/summary.js"></script>
 __INLINE__
 </body>
 </html>
@@ -252,7 +255,8 @@ def make_page(fname, title, head_html, body_cards, inline=''):
 # ---------- 7. 写共享资产 ----------
 os.makedirs('assets', exist_ok=True)
 io.open('assets/app.css', 'w', encoding='utf-8', newline='\n').write(CSS.strip() + '\n')
-io.open('assets/engine.js', 'w', encoding='utf-8', newline='\n').write(ENGINE.strip() + '\n')
+io.open('assets/engine.js', 'w', encoding='utf-8', newline='\n').write(
+    ENGINE.strip() + '\n\n/* 供 summary.js 复用内嵌快照（三板块离线降级与期间枚举）*/\ntry{ window.RAW = RAW; }catch(e){}\n')
 io.open('assets/fscore.js', 'w', encoding='utf-8', newline='\n').write(FSCORE_JS.strip() + '\n')
 io.open('assets/portal.js', 'w', encoding='utf-8', newline='\n').write(PRT.strip() + '\n')
 io.open('assets/schedule.js', 'w', encoding='utf-8', newline='\n').write(SCHEDULE_JS + '\n')
@@ -384,7 +388,17 @@ HOME_SCHED_INLINE = r'''<script>
 </script>'''
 HOME_INLINE = HOME_INLINE + HOME_SCHED_INLINE
 
+HOME_SUMMARY = '''  <div class="sm-card" id="smCard">
+    <h2><span class="no">总</span>全期业绩与指标 · 三视角</h2>
+    <p class="desc">同一统计期间下，先看整个营业厅（营业员 + 导购），再分别看仅营业员与导购；三组各自独立口径，全厅 = 营业员 + 导购。切换下方粒度 / 期间 / 口径，三板块同步更新。</p>
+    <div class="sm-controls" id="smControls"></div>
+    <div class="sm-meta" id="smMeta">正在初始化…</div>
+    <div class="sm-boards" id="smBoards"></div>
+  </div>
+'''
+
 HOME_BODY = '''  ''' + KPIS + '''
+  ''' + HOME_SUMMARY + '''
   <div class="card">
     <div class="sec-title">
       <div>

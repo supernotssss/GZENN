@@ -253,3 +253,64 @@ CREATE TABLE IF NOT EXISTS hall_change_log (
 -- 2) 每晚定时任务重算 hall_perf_submissions.raw_total，修正与 11 项之和偏差 > 0.01 的记录；
 -- 3) 排班人日一致性巡检：对比 hall_schedules.attendance_status=1 的人日与 13 张个人表当班厅，差异告警；
 -- 4) hall_user_profiles.role=2 与 hall_admin 双向对账，差异记录告警并补齐。
+
+-- =============================================================================
+-- 三板块 KPI 汇总视图（全厅 / 营业员端 / 导购端）
+-- 与 migrations/001_kpi_summary_view.sql（Postgres 云端版）口径一致；
+-- 本段为 MySQL 原型版，供本地校验；线上云端请以 001 迁移脚本为准。
+-- 依赖：hall_daily_perf / hall_monthly_target / hall_employees
+-- 幂等：先 DROP 再 CREATE，可重复执行；仅视图，无数据改动。
+-- =============================================================================
+DROP VIEW IF EXISTS v_hall_kpi_summary;
+DROP VIEW IF EXISTS v_hall_kpi_person_month;
+CREATE VIEW v_hall_kpi_person_month AS
+SELECT
+  e.person_name AS person_name,
+  e.side AS side,
+  DATE_FORMAT(dp.work_date, '%Y-%m') AS month_key,
+  COUNT(DISTINCT CONCAT(dp.person_name, '@', dp.work_date)) AS attend_days,
+  COALESCE(SUM(dp.insurance),0) AS insurance,
+  COALESCE(SUM(dp.self_valve),0) AS self_valve,
+  COALESCE(SUM(dp.ai_valve),0) AS ai_valve,
+  COALESCE(SUM(dp.gas_alarm),0) AS gas_alarm,
+  COALESCE(SUM(dp.buried_pipe),0) AS buried_pipe,
+  COALESCE(SUM(dp.bluetooth_card),0) AS bluetooth_card,
+  COALESCE(SUM(dp.eco_midea),0) AS eco_midea,
+  COALESCE(SUM(dp.insulation_head),0) AS insulation_head,
+  COALESCE(SUM(dp.geruite),0) AS geruite,
+  COALESCE(SUM(dp.e_guard),0) AS e_guard,
+  COALESCE(SUM(dp.eco_opai),0) AS eco_opai,
+  COALESCE(SUM(dp.raw_total),0) AS total_perf,
+  COALESCE((SELECT SUM(t.target) FROM hall_monthly_target t
+     WHERE t.person_name=e.person_name
+       AND t.year=YEAR(dp.work_date) AND t.month=MONTH(dp.work_date)
+       AND t.deleted_at IS NULL),0) AS month_target
+FROM hall_daily_perf dp
+JOIN hall_employees e ON e.person_name=dp.person_name AND e.deleted_at IS NULL
+WHERE dp.deleted_at IS NULL
+GROUP BY e.person_name, e.side, DATE_FORMAT(dp.work_date, '%Y-%m');
+
+CREATE VIEW v_hall_kpi_summary AS
+SELECT * FROM (
+  SELECT
+    side AS scope, month_key,
+    COUNT(*) AS headcount,
+    SUM(attend_days) AS attend_days,
+    SUM(total_perf) AS total_perf,
+    SUM(month_target) AS total_target,
+    ROUND(SUM(total_perf)/NULLIF(SUM(month_target),0),4) AS completion_rate,
+    ROUND(SUM(total_perf)/NULLIF(COUNT(*),0),2) AS avg_perf,
+    ROUND(SUM(total_perf)/NULLIF(SUM(attend_days),0),2) AS avg_daily_perf
+  FROM v_hall_kpi_person_month GROUP BY side, month_key
+  UNION ALL
+  SELECT
+    '全厅' AS scope, month_key,
+    SUM(headcount), SUM(attend_days), SUM(total_perf), SUM(total_target),
+    ROUND(SUM(total_perf)/NULLIF(SUM(total_target),0),4),
+    ROUND(SUM(total_perf)/NULLIF(SUM(headcount),0),2),
+    ROUND(SUM(total_perf)/NULLIF(SUM(attend_days),0),2)
+  FROM (SELECT side, month_key, COUNT(*) AS headcount, SUM(attend_days) AS attend_days,
+               SUM(total_perf) AS total_perf, SUM(month_target) AS total_target
+        FROM v_hall_kpi_person_month GROUP BY side, month_key) x
+  GROUP BY month_key
+) y;

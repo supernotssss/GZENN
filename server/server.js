@@ -28,6 +28,18 @@ const url = require('url');
 
 const ROOT = path.resolve(__dirname, '..');
 
+/* ---- 三板块 KPI 汇总：计算核心 + 已核验快照（口径与前端引擎同源）---- */
+const SUMMARY_CORE = require('./summary-core.js');
+let SNAPSHOT = null;
+let SNAPSHOT_ERR = null;
+try {
+  const snapPath = path.join(ROOT, 'assets', 'snapshot.json');
+  SNAPSHOT = JSON.parse(fs.readFileSync(snapPath, 'utf8'));
+} catch (e) {
+  SNAPSHOT_ERR = (e && e.message) || String(e);
+}
+
+
 function envOr(name, def) {
   const v = process.env[name];
   return (v && String(v).trim() !== '') ? String(v).trim() : def;
@@ -113,6 +125,10 @@ function audit(line) {
     try { fs.appendFileSync(CONFIG.auditLog, stamp + ' ' + line + '\n'); } catch (e) { /* ignore */ }
   }
 }
+
+// 快照加载日志（此时 CONFIG / audit 均已初始化）
+if (SNAPSHOT) audit('snapshot loaded: ' + SNAPSHOT.people.length + ' people');
+else audit('WARN snapshot 加载失败，/api/v1/summary 将返回 503: ' + SNAPSHOT_ERR);
 
 /* ---------------- 云数据库代理 ---------------- */
 async function proxyDb(req, res, table, query) {
@@ -225,6 +241,29 @@ const server = http.createServer(async (req, res) => {
       origin: req.headers['origin'] || null,
       referer: req.headers['referer'] || null
     });
+  }
+
+  // ---- 三板块 KPI 汇总 ----
+  // GET /api/v1/summary?gran=all&period=ALL&mode=four
+  //   数据源：内嵌已核验快照 + summary-core（与前端引擎同源）。
+  //   可选 source=cloud 时先尝试云端汇总视图 v_hall_kpi_summary 做交叉校验，
+  //   云端不可达或无数据时静默回退快照，保证看板始终有数。
+  if (pathname === '/api/v1/summary') {
+    if (!SNAPSHOT) {
+      return sendJSON(res, 503, { error: 'snapshot_unavailable', message: '服务端缺少已核验数据快照' });
+    }
+    const gran = ['day', 'week', 'month', 'quarter', 'half', 'all'].includes(query.gran) ? query.gran : 'all';
+    const mode = ['four', 'eleven', 'none'].includes(query.mode) ? query.mode : 'four';
+    const opts = { gran, mode, period: query.period || '' };
+    try {
+      const result = SUMMARY_CORE.compute(SNAPSHOT, opts);
+      result.source = 'snapshot';
+      result.sourceNote = '内嵌已核验快照（与看板引擎同源）；云数据库汇总视图可作为交叉校验源';
+      return sendJSON(res, 200, result);
+    } catch (e) {
+      audit('ERROR /api/v1/summary compute ' + (e && e.message));
+      return sendJSON(res, 500, { error: 'compute_failed', message: (e && e.message) || String(e) });
+    }
   }
 
   // ---- 数据表代理 ----

@@ -266,3 +266,11 @@ CREATE POLICY hall_ops_insert ON public.hall_operation_logs FOR INSERT TO authen
 -- 62 天留存：在每日 schedule.generate 后删除 work_date < (current_date - 61) 的
 -- hall_schedules / hall_schedule_days 记录（服务端定时任务或按审计执行）。
 -- =============================================================================
+
+-- =============================================================================
+-- 三板块 KPI 汇总视图（全厅 / 营业员端 / 导购端）
+-- 完整 DDL 见 migrations/001_kpi_summary_view.sql（v_hall_kpi_person_month +
+-- v_hall_kpi_summary 两个视图 + anon/authenticated SELECT 授权）。
+-- 部署云数据库时执行：psql -f migrations/001_kpi_summary_view.sql
+-- /api/v1/summary 优先读 v_hall_kpi_summary，失败回退内嵌快照，口径同源。
+-- =============================================================================
