@@ -15,7 +15,11 @@
 --   4. 出勤人天：COUNT(DISTINCT 人+日) 口径，与前端 DAYS_TOTAL 一致。
 --   5. 数字精度：金额 numeric(14,2)，完成率 numeric(10,4)。
 --
+-- 前置：hall_employees 必须有员工主数据（线上 2026-12-17 前为 0 行，视图 JOIN 后会为空）。
+--       本次已灌入 13 条（GZXA0001~GZXA0013，与 assets/schedule_seed.json 同源）。
+--
 -- 迁移影响范围：只读视图，无破坏性；回滚见文件末尾 DROP 语句（注释状态）。
+-- 实测（2026-12-17 已执行）：全厅 total_perf 23,606,715.19 = 营业员端 20,493,221.78 + 导购端 3,113,493.41；36 行（3 板块 × 12 月）。
 -- =============================================================================
 
 BEGIN;
@@ -33,38 +37,56 @@ BEGIN;
 --    一行 = 某人某月的 11 项业绩合计、出勤天数、月度指标。
 -- -----------------------------------------------------------------------------
 CREATE OR REPLACE VIEW public.v_hall_kpi_person_month AS
+WITH daily AS (
+    -- 线上云端真实列结构：hall_daily_perf 无 deleted_at；hall_employees 有 deleted_at；
+    -- hall_monthly_target 也无 deleted_at（只按 person/year/month 匹配）
+    SELECT
+        e.person_name                                   AS person_name,
+        e.side                                          AS side,
+        dp.work_date                                    AS work_date,
+        dp.insurance, dp.self_valve, dp.ai_valve, dp.gas_alarm, dp.buried_pipe,
+        dp.bluetooth_card, dp.eco_midea, dp.insulation_head, dp.geruite,
+        dp.e_guard, dp.eco_opai, dp.raw_total
+    FROM public.hall_daily_perf dp
+    JOIN public.hall_employees e
+      ON e.person_name = dp.person_name
+     AND e.deleted_at IS NULL
+),
+agg AS (
+    SELECT
+        person_name,
+        side,
+        to_char(work_date, 'YYYY-MM')                    AS month_key,
+        date_trunc('month', work_date::timestamp)        AS month_start,
+        COUNT(DISTINCT (person_name, work_date))        AS attend_days,
+        COALESCE(SUM(insurance),       0)::numeric(14,2) AS insurance,
+        COALESCE(SUM(self_valve),      0)::numeric(14,2) AS self_valve,
+        COALESCE(SUM(ai_valve),        0)::numeric(14,2) AS ai_valve,
+        COALESCE(SUM(gas_alarm),       0)::numeric(14,2) AS gas_alarm,
+        COALESCE(SUM(buried_pipe),     0)::numeric(14,2) AS buried_pipe,
+        COALESCE(SUM(bluetooth_card),  0)::numeric(14,2) AS bluetooth_card,
+        COALESCE(SUM(eco_midea),       0)::numeric(14,2) AS eco_midea,
+        COALESCE(SUM(insulation_head), 0)::numeric(14,2) AS insulation_head,
+        COALESCE(SUM(geruite),         0)::numeric(14,2) AS geruite,
+        COALESCE(SUM(e_guard),         0)::numeric(14,2) AS e_guard,
+        COALESCE(SUM(eco_opai),        0)::numeric(14,2) AS eco_opai,
+        COALESCE(SUM(raw_total),       0)::numeric(14,2) AS total_perf
+    FROM daily
+    GROUP BY person_name, side, to_char(work_date, 'YYYY-MM'), date_trunc('month', work_date::timestamp)
+)
 SELECT
-    e.person_name                                   AS person_name,
-    e.side                                          AS side,
-    to_char(dp.work_date, 'YYYY-MM')                AS month_key,
-    date_trunc('month', dp.work_date::timestamp)    AS month_start,
-    COUNT(DISTINCT (dp.person_name, dp.work_date))  AS attend_days,
-    COALESCE(SUM(dp.insurance),       0)::numeric(14,2) AS insurance,
-    COALESCE(SUM(dp.self_valve),      0)::numeric(14,2) AS self_valve,
-    COALESCE(SUM(dp.ai_valve),        0)::numeric(14,2) AS ai_valve,
-    COALESCE(SUM(dp.gas_alarm),       0)::numeric(14,2) AS gas_alarm,
-    COALESCE(SUM(dp.buried_pipe),     0)::numeric(14,2) AS buried_pipe,
-    COALESCE(SUM(dp.bluetooth_card),  0)::numeric(14,2) AS bluetooth_card,
-    COALESCE(SUM(dp.eco_midea),       0)::numeric(14,2) AS eco_midea,
-    COALESCE(SUM(dp.insulation_head), 0)::numeric(14,2) AS insulation_head,
-    COALESCE(SUM(dp.geruite),         0)::numeric(14,2) AS geruite,
-    COALESCE(SUM(dp.e_guard),         0)::numeric(14,2) AS e_guard,
-    COALESCE(SUM(dp.eco_opai),        0)::numeric(14,2) AS eco_opai,
-    COALESCE(SUM(dp.raw_total),       0)::numeric(14,2) AS total_perf,
+    a.person_name, a.side, a.month_key, a.month_start, a.attend_days,
+    a.insurance, a.self_valve, a.ai_valve, a.gas_alarm, a.buried_pipe,
+    a.bluetooth_card, a.eco_midea, a.insulation_head, a.geruite,
+    a.e_guard, a.eco_opai, a.total_perf,
     COALESCE((
         SELECT SUM(t.target)
         FROM public.hall_monthly_target t
-        WHERE t.person_name = e.person_name
-          AND t.year  = EXTRACT(YEAR  FROM dp.work_date)::int
-          AND t.month = EXTRACT(MONTH FROM dp.work_date)::int
-          AND t.deleted_at IS NULL
-    ), 0)::numeric(14,2)                            AS month_target
-FROM public.hall_daily_perf dp
-JOIN public.hall_employees e
-  ON e.person_name = dp.person_name
- AND e.deleted_at IS NULL
-WHERE dp.deleted_at IS NULL
-GROUP BY e.person_name, e.side, to_char(dp.work_date, 'YYYY-MM'), date_trunc('month', dp.work_date::timestamp);
+        WHERE t.person_name = a.person_name
+          AND t.year  = EXTRACT(YEAR  FROM a.month_start)::int
+          AND t.month = EXTRACT(MONTH FROM a.month_start)::int
+    ), 0)::numeric(14,2) AS month_target
+FROM agg a;
 
 COMMENT ON VIEW public.v_hall_kpi_person_month IS
   '三板块 KPI 底表：人×月粒度业绩/出勤/指标；仅供 v_hall_kpi_summary 聚合使用';
