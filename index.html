@@ -205,7 +205,8 @@
           '<td><span class="sch-hall">'+esc(r.hall_name||S.hallName(r.hall_code))+'</span></td>'+
           '<td><span class="sch-shift" data-sh="'+esc(r.shift_code)+'">'+esc(r.shift_code)+'</span></td></tr>';
       }).join('') : '<tr><td class="name" style="color:var(--muted)">暂无排班</td><td colspan="2" style="text-align:right;color:var(--muted)">—</td></tr>';
-      return '<div class="daycol"><h3>'+o[0]+' · '+o[1]+' <span style="font-weight:600;color:var(--muted);font-size:11.5px">'+wd(o[1])+'</span></h3>'+
+      var pd = S.state.seedMeta && S.state.seedMeta.predicted_days && S.state.seedMeta.predicted_days[o[1]];
+      return '<div class="daycol"><h3>'+o[0]+' · '+o[1]+' <span style="font-weight:600;color:var(--muted);font-size:11.5px">'+wd(o[1])+'</span>'+(pd?' <span class="sch-pill w">系统预测</span>':'')+'</h3>'+
         '<div class="dsub">'+(rows.length ? rows.length+' 人已排班' : '尚无排班记录')+'</div>'+
         '<table class="daytbl"><thead><tr><th class="name">姓名</th><th>当班厅</th><th>班次</th></tr></thead><tbody>'+body+'</tbody></table></div>';
     }).join('');

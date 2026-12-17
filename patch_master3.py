@@ -24,9 +24,9 @@ var DBFROM = (function () {
 })();
 """
 
-ANALYTICS = '<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>\r\n'
+ANALYTICS = '<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>'
 # 等行数替换：删除第三方统计 CDN 的同时保留一行注释，避免母版行号整体偏移
-ANALYTICS_TO = '<!-- 第三方统计 CDN 已移除（合规：WorkBuddy 依赖禁止清单） -->\r\n'
+ANALYTICS_TO = '<!-- 第三方统计 CDN 已移除（合规：WorkBuddy 依赖禁止清单） -->'
 
 # ---- 云 SDK 加载顺序：本地优先，第三方 CDN 兜底 ----
 SDK_OLD = """async function ensureSdk(){
@@ -47,9 +47,10 @@ SDK_NEW = """async function ensureSdk(){
 
 
 def patch_crlf(text, old, new, label):
-    """按 CRLF 行尾做精确替换，幂等。"""
-    o = old.replace('\n', '\r\n')
-    n = new.replace('\n', '\r\n')
+    """行尾自适应（母版 CRLF/LF 均可），按实际行尾做精确替换，幂等。"""
+    conv = '\r\n' if '\r\n' in text else '\n'
+    o = old.replace('\n', conv)
+    n = new.replace('\n', conv)
     if o not in text:
         if n in text:
             print('SKIP (already applied): ' + label)
@@ -87,7 +88,8 @@ def main() -> int:
 
     # ---- 2. 移除第三方统计 CDN ----
     if ANALYTICS in text:
-        text = text.replace(ANALYTICS, ANALYTICS_TO)
+        eol = '\r\n' if '\r\n' in text else '\n'
+        text = text.replace(ANALYTICS, ANALYTICS_TO + eol)
         print("removed: analytics CDN script tag (line-count neutral)")
     elif 'workbuddy-analytics' not in text:
         print("SKIP (already applied): analytics CDN removed")

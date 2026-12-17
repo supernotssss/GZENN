@@ -901,6 +901,31 @@ async function restoreCloudAuth(){
   session = (r && !r.error && r.data) ? r.data : null;
   cReady=true;
   await checkAdmin();
+  await bindAdminAccount();
+}
+
+/* ===== 账号锚点绑定：首次登录自动登记管理员 =====
+   服务端用本用户自己的 access_token 调 /.cloud/auth/v1/user/me 取权威身份，
+   与云端 hall_admin_accounts 锚点表比对；命中即写 hall_admin_bindings，
+   该 uid 自此自动具备写权限（不再需要人工补 hall_admin 行）。
+   绑定失败不影响登录流程。 */
+async function bindAdminAccount(){
+  try{
+    if(!cloud||!session||!session.user) return;
+    const tok=await cloud.auth.getAccessToken();
+    if(!tok) return;
+    const r=await fetch('/api/v1/auth/bind-admin',{
+      method:'POST', headers:{'Content-Type':'application/json'}, credentials:'same-origin',
+      body:JSON.stringify({access_token:tok})
+    });
+    if(!r.ok) return;
+    const j=await r.json();
+    if(window.GZXA_PORTAL){ window.GZXA_PORTAL.bindInfo = j; }
+    if(j && j.bound){ await checkAdmin(); renderCloud(); }
+    if(window.GZXA_PORTAL && typeof window.GZXA_PORTAL.refreshIdentity === 'function'){
+      window.GZXA_PORTAL.refreshIdentity();
+    }
+  }catch(e){ /* 绑定失败不阻塞登录 */ }
 }
 
 function prefsPath(){ return cloud.storage.userPath(session.user.id,"config/prefs.json"); }

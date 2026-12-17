@@ -97,6 +97,21 @@ tools/verify_excel_vs_db.js ──逐字段比对──▶ 一致性报告
 
 把 `*.html` + `assets/` 上传到任意静态托管即可；前端会自动降级直连云 SDK（见 §3）。
 
+## 6.3 每日运维流程（两条产线隔离后）
+
+```bash
+# 1) 源表每日导出 → 云库增量（每日自动化在做：抓取 → 重算 → 写云库）
+# 2) 把云库最新数据回灌到多页面站点的内嵌快照（含母版 RAW）
+python tools/refresh_snapshot.py --apply
+# 3) 重建 12 页 + 共享脚本
+npm run build
+# 4) 回归校验
+npm run verify
+# 5) 同步到部署目录并发布（单端口 http-service，链接不变）
+# 6) 明日排班：系统预测（可重复执行，管理员随后调整）
+python tools/predict_schedule.py --date 2026-12-19
+```
+
 ## 7. 运维要点
 
 - **母版是唯一构建源**：改动页面必须改 `_archive/单文件完整版_含双端_2026-12-10.html`（或 `patch_master*.py`），否则 `npm run build` 会覆盖。
@@ -117,7 +132,8 @@ tools/verify_excel_vs_db.js ──逐字段比对──▶ 一致性报告
 ├── tools/
 │   ├── import_excel_to_db.js   Excel → 云数据库 upsert 载荷（支持 --apply）
 │   ├── verify_excel_vs_db.js   Excel ↔ 云数据库逐字段一致性校验
-│   └── refresh_snapshot.py     云库 → 内嵌快照回灌（刷新母版 RAW + assets/snapshot.json）
+│   ├── refresh_snapshot.py     云库 → 内嵌快照回灌（刷新母版 RAW + assets/snapshot.json）
+│   └── predict_schedule.py     明日排班自动预测（同星期几众数 + 容量修正）
 ├── _check/                     jsdom 全站校验（check / check_schedule / check_admin）
 ├── _archive/                   母版与历史归档
 ├── schema.sql / baas_schema_postgres.sql   表结构（MySQL 版 / Postgres 版）

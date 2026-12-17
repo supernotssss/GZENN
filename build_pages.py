@@ -373,7 +373,8 @@ HOME_SCHED_INLINE = r'''<script>
           '<td><span class="sch-hall">'+esc(r.hall_name||S.hallName(r.hall_code))+'</span></td>'+
           '<td><span class="sch-shift" data-sh="'+esc(r.shift_code)+'">'+esc(r.shift_code)+'</span></td></tr>';
       }).join('') : '<tr><td class="name" style="color:var(--muted)">暂无排班</td><td colspan="2" style="text-align:right;color:var(--muted)">—</td></tr>';
-      return '<div class="daycol"><h3>'+o[0]+' · '+o[1]+' <span style="font-weight:600;color:var(--muted);font-size:11.5px">'+wd(o[1])+'</span></h3>'+
+      var pd = S.state.seedMeta && S.state.seedMeta.predicted_days && S.state.seedMeta.predicted_days[o[1]];
+      return '<div class="daycol"><h3>'+o[0]+' · '+o[1]+' <span style="font-weight:600;color:var(--muted);font-size:11.5px">'+wd(o[1])+'</span>'+(pd?' <span class="sch-pill w">系统预测</span>':'')+'</h3>'+
         '<div class="dsub">'+(rows.length ? rows.length+' 人已排班' : '尚无排班记录')+'</div>'+
         '<table class="daytbl"><thead><tr><th class="name">姓名</th><th>当班厅</th><th>班次</th></tr></thead><tbody>'+body+'</tbody></table></div>';
     }).join('');
@@ -523,11 +524,17 @@ SCHEDULE_INLINE = r'''<script>
       return '<div class="kpi" style="--kc:'+it[3]+'"><div class="lab">'+esc(it[0])+'</div><div class="val num">'+esc(it[1])+'</div><div class="sub">'+esc(it[2])+'</div></div>';
     }).join('');
   }
+  function isPredicted(d){
+    var m = S.state.seedMeta && S.state.seedMeta.predicted_days;
+    return !!(m && m[d]);
+  }
   function drawTable(rows){
     if (!rows.length) {
       var empty = S.rowsByDate(cur).length
         ? '当前筛选条件下无排班记录，请调整营业厅 / 班次 / 姓名筛选。'
-        : '该日期暂无排班数据。排班由管理员在「用户端 / 管理端」按「今天排明天」规则维护，审核通过后写入云端 hall_schedules。';
+        : (isPredicted(cur)
+            ? '该日期暂无排班数据。'
+            : '该日期暂无排班数据。排班由系统按同星期几规律预测生成、再由管理员在「用户端 / 管理端」按「今天排明天」规则调整确认，审核通过后写入云端 hall_schedules。');
       board.innerHTML = '<div class="sch-empty"><b>'+esc(cur)+' 暂无排班</b>'+esc(empty)+'</div>';
       return;
     }
@@ -541,7 +548,7 @@ SCHEDULE_INLINE = r'''<script>
         '<td class="l">'+shiftTag(r.shift_code)+'</td>'+
         '<td>'+attTag(r.attendance_status)+'</td>'+
         '<td>'+stTag(r.submit_status)+'</td>'+
-        '<td>'+esc(S.sourceName(r.source))+'</td></tr>';
+        '<td>'+esc(S.sourceName(r.source))+(isPredicted(r.work_date)?' <span class="sch-pill w">预测</span>':'')+'</td></tr>';
     }).join('');
     board.innerHTML = '<table>'+head+'<tbody>'+body+'</tbody></table>';
   }
@@ -573,6 +580,7 @@ SCHEDULE_INLINE = r'''<script>
     srcBox.innerHTML = '<span class="sch-pill '+(S.state.source==='cloud'?'g':'w')+'">'+esc(S.sourceLabel())+'</span>'+
       '<span>当前日期 '+esc(cur)+' '+esc(wd(cur))+(rt?'（'+esc(rt)+'）':'')+'</span>'+
       '<span>共 '+S.rowsByDate(cur).length+' 条 · 全量 '+S.state.rows.length+' 条</span>'+
+      (isPredicted(cur)?'<span class="sch-pill w">该日为系统预测排班（规则：同星期几众数 + 容量修正），待管理员确认</span>':'')+
       '<a href="index.html">返回首页</a>';
   }
   function bind(){

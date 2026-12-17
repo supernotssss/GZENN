@@ -1,0 +1,295 @@
+{
+ "target_date": "2026-12-18",
+ "weekday": 4,
+ "generated_at": "2026-12-17T15:09:41",
+ "source": "_archive/schedule_source.json",
+ "basis": {
+  "same_weekday_samples": [
+   "2026-10-23",
+   "2026-10-30",
+   "2026-11-06",
+   "2026-11-13",
+   "2026-11-20",
+   "2026-11-27",
+   "2026-12-04",
+   "2026-12-11"
+  ],
+  "sample_k": 8,
+  "reference_day": "2026-12-11",
+  "reference_capacity": {
+   "凤凰营业厅": 4,
+   "狮岭营业厅": 3,
+   "曙光路营业厅": 5
+  },
+  "weekend_rule": null,
+  "shift_rule": "源表无班次列：在岗=全天，休息=休息"
+ },
+ "summary": {
+  "on_duty": 12,
+  "off_duty": 1,
+  "capacity": {
+   "曙光路营业厅": 5,
+   "狮岭营业厅": 3,
+   "凤凰营业厅": 4
+  }
+ },
+ "rows": [
+  {
+   "person_name": "刘凤枚",
+   "side": "营业员端",
+   "hall_raw": "曙光路营业厅",
+   "hall_code": "SGL",
+   "hall_name": "曙光路",
+   "shift_code": "全天",
+   "attendance_status": 1,
+   "confidence": 0.75,
+   "samples": [
+    "曙光路营业厅",
+    "曙光路营业厅",
+    "REST",
+    "曙光路营业厅",
+    "曙光路营业厅",
+    "曙光路营业厅",
+    "REST",
+    "曙光路营业厅"
+   ]
+  },
+  {
+   "person_name": "卢好意",
+   "side": "导购端",
+   "hall_raw": "曙光路营业厅",
+   "hall_code": "SGL",
+   "hall_name": "曙光路",
+   "shift_code": "全天",
+   "attendance_status": 1,
+   "confidence": 1.0,
+   "samples": [
+    "曙光路营业厅",
+    "曙光路营业厅",
+    "曙光路营业厅",
+    "曙光路营业厅",
+    "曙光路营业厅",
+    "曙光路营业厅",
+    "曙光路营业厅",
+    "曙光路营业厅"
+   ]
+  },
+  {
+   "person_name": "卢小慧",
+   "side": "营业员端",
+   "hall_raw": "狮岭营业厅",
+   "hall_code": "SL",
+   "hall_name": "狮岭",
+   "shift_code": "全天",
+   "attendance_status": 1,
+   "confidence": 0.5,
+   "samples": [
+    "狮岭营业厅",
+    "狮岭营业厅",
+    "凤凰营业厅",
+    "REST",
+    "曙光路营业厅",
+    "REST",
+    "狮岭营业厅",
+    "狮岭营业厅"
+   ]
+  },
+  {
+   "person_name": "姚凯琳",
+   "side": "营业员端",
+   "hall_raw": "狮岭营业厅",
+   "hall_code": "SL",
+   "hall_name": "狮岭",
+   "shift_code": "全天",
+   "attendance_status": 1,
+   "confidence": 0.75,
+   "samples": [
+    "REST",
+    "狮岭营业厅",
+    "狮岭营业厅",
+    "狮岭营业厅",
+    "狮岭营业厅",
+    "狮岭营业厅",
+    "凤凰营业厅",
+    "狮岭营业厅"
+   ]
+  },
+  {
+   "person_name": "张婉珊",
+   "side": "营业员端",
+   "hall_raw": "",
+   "hall_code": "",
+   "hall_name": "",
+   "shift_code": "休息",
+   "attendance_status": 0,
+   "confidence": 0.62,
+   "samples": [
+    "REST",
+    "REST",
+    "狮岭营业厅",
+    "REST",
+    "狮岭营业厅",
+    "REST",
+    "REST",
+    "凤凰营业厅"
+   ]
+  },
+  {
+   "person_name": "张静霞",
+   "side": "营业员端",
+   "hall_raw": "凤凰营业厅",
+   "hall_code": "FHN",
+   "hall_name": "凤凰南",
+   "shift_code": "全天",
+   "attendance_status": 1,
+   "confidence": 0.5,
+   "samples": [
+    "凤凰营业厅",
+    "REST",
+    "凤凰营业厅",
+    "REST",
+    "凤凰营业厅",
+    "凤凰营业厅",
+    "曙光路营业厅",
+    "曙光路营业厅"
+   ]
+  },
+  {
+   "person_name": "温静欣",
+   "side": "导购端",
+   "hall_raw": "凤凰营业厅",
+   "hall_code": "FHN",
+   "hall_name": "凤凰南",
+   "shift_code": "全天",
+   "attendance_status": 1,
+   "confidence": 1.0,
+   "samples": [
+    "凤凰营业厅",
+    "凤凰营业厅",
+    "凤凰营业厅",
+    "凤凰营业厅",
+    "凤凰营业厅",
+    "凤凰营业厅",
+    "凤凰营业厅",
+    "凤凰营业厅"
+   ]
+  },
+  {
+   "person_name": "范嘉欣",
+   "side": "营业员端",
+   "hall_raw": "凤凰营业厅",
+   "hall_code": "FHN",
+   "hall_name": "凤凰南",
+   "shift_code": "全天",
+   "attendance_status": 1,
+   "confidence": 1.0,
+   "samples": [
+    "凤凰营业厅",
+    "凤凰营业厅",
+    "凤凰营业厅",
+    "凤凰营业厅",
+    "凤凰营业厅"
+   ]
+  },
+  {
+   "person_name": "谢婉芳",
+   "side": "营业员端",
+   "hall_raw": "曙光路营业厅",
+   "hall_code": "SGL",
+   "hall_name": "曙光路",
+   "shift_code": "全天",
+   "attendance_status": 1,
+   "confidence": 0.5,
+   "samples": [
+    "REST",
+    "凤凰营业厅",
+    "曙光路营业厅",
+    "凤凰营业厅",
+    "曙光路营业厅",
+    "REST",
+    "曙光路营业厅",
+    "曙光路营业厅"
+   ]
+  },
+  {
+   "person_name": "郑珊",
+   "side": "营业员端",
+   "hall_raw": "狮岭营业厅",
+   "hall_code": "SL",
+   "hall_name": "狮岭",
+   "shift_code": "全天",
+   "attendance_status": 1,
+   "confidence": 0.75,
+   "samples": [
+    "狮岭营业厅",
+    "凤凰营业厅",
+    "狮岭营业厅",
+    "狮岭营业厅",
+    "凤凰营业厅",
+    "狮岭营业厅",
+    "狮岭营业厅",
+    "狮岭营业厅"
+   ]
+  },
+  {
+   "person_name": "陈丽花",
+   "side": "营业员端",
+   "hall_raw": "曙光路营业厅",
+   "hall_code": "SGL",
+   "hall_name": "曙光路",
+   "shift_code": "全天",
+   "attendance_status": 1,
+   "confidence": 1.0,
+   "samples": [
+    "曙光路营业厅",
+    "曙光路营业厅",
+    "曙光路营业厅",
+    "曙光路营业厅",
+    "曙光路营业厅",
+    "曙光路营业厅",
+    "曙光路营业厅",
+    "曙光路营业厅"
+   ]
+  },
+  {
+   "person_name": "陈嘉文",
+   "side": "营业员端",
+   "hall_raw": "曙光路营业厅",
+   "hall_code": "SGL",
+   "hall_name": "曙光路",
+   "shift_code": "全天",
+   "attendance_status": 1,
+   "confidence": 0.88,
+   "samples": [
+    "曙光路营业厅",
+    "曙光路营业厅",
+    "曙光路营业厅",
+    "曙光路营业厅",
+    "曙光路营业厅",
+    "曙光路营业厅",
+    "曙光路营业厅",
+    "REST"
+   ]
+  },
+  {
+   "person_name": "高韵甜",
+   "side": "营业员端",
+   "hall_raw": "凤凰营业厅",
+   "hall_code": "FHN",
+   "hall_name": "凤凰南",
+   "shift_code": "全天",
+   "attendance_status": 1,
+   "confidence": 0.88,
+   "samples": [
+    "凤凰营业厅",
+    "REST",
+    "凤凰营业厅",
+    "凤凰营业厅",
+    "凤凰营业厅",
+    "凤凰营业厅",
+    "凤凰营业厅",
+    "凤凰营业厅"
+   ]
+  }
+ ]
+}

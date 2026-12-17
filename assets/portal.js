@@ -378,6 +378,11 @@ var DBFROM = (function () {
     var el = document.getElementById('gxpContent'); if (!el) return;
     var u = me();
     document.getElementById('gxpIdentity').textContent = u ? (u.person_name || u.user_id) + ' · ' + (u.role === 2 ? '管理员' : '用户') : '未登录 · 只读预览';
+    var bi = window.GZXA_PORTAL && window.GZXA_PORTAL.bindInfo;
+    if (bi) {
+      var biTxt = bi.bound ? ('账号已绑定管理员锚点：' + (bi.account_key || '—')) : '尚未绑定管理员账号锚点（需管理员在 hall_admin_accounts 登记账号后重登）';
+      document.getElementById('gxpIdentity').textContent += ' · ' + biTxt;
+    }
     if (UI.portal === 'admin' && !isMgr()) { el.innerHTML = gate('管理员端仅对 role=2 的管理员开放。当前为只读预览，可点击「切换体验身份」或登录管理员账号。'); return; }
     var fn = UI.portal === 'user' ? userView : adminView;
     el.innerHTML = fn(UI.tab);

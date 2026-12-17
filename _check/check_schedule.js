@@ -107,12 +107,19 @@ function check(name, cond, detail) {
       check('表头含 日期/姓名/班次/当班营业厅',
         head.includes('日期') && head.includes('姓名') && head.includes('班次') && head.includes('当班营业厅'), head);
 
-      // 交互：切换到明天（源表未排 12-17）应给出空态
+      // 交互：切换到明天 —— 明日排班由系统预测生成（tools/predict_schedule.py），
+      // 应显示预测行并带「预测」标识；若尚未预测则给空态提示（两种都算合法）。
       const nextBtn = doc.getElementById('schNext');
       nextBtn.dispatchEvent(new dom.window.Event('click'));
       await new Promise(x => setTimeout(x, 300));
-      const emptyTxt = doc.querySelector('#schBoard').textContent;
-      check('明日（未排）显示空态提示', emptyTxt.includes('暂无排班'), emptyTxt.slice(0, 60));
+      const nextTxt = doc.querySelector('#schBoard').textContent;
+      const hasPredicted = nextTxt.includes('预测');
+      const hasEmpty = nextTxt.includes('暂无排班');
+      check('明日显示系统预测排班（或未预测时给空态）', hasPredicted || hasEmpty, nextTxt.slice(0, 80));
+      if (hasPredicted) {
+        const predRows = doc.querySelectorAll('#schBoard tbody tr').length;
+        check('预测排班行数 = 13 人', predRows === 13, String(predRows));
+      }
 
       // 交互：回到最近数据日
       const lastBtn = doc.getElementById('schLast');

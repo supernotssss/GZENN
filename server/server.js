@@ -266,6 +266,118 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  // ---- 账号锚点绑定（首次登录自动登记管理员）----
+  // body: { access_token }
+  // 流程：用**用户自己的** access_token 调 /.cloud/auth/v1/user/me 取权威身份
+  //       → 收集 payload 中的候选账号标识 → 与 hall_admin_accounts 锚点表比对
+  //       → 命中则写 hall_admin_bindings（append-only）→ 该 uid 自此自动具备写权限
+  //       → 未命中则写入诊断记录（inspect），便于运维确定锚点字段
+  if (pathname === '/api/v1/auth/bind-admin') {
+    if (req.method !== 'POST') return sendText(res, 405, 'Method Not Allowed');
+    let body;
+    try { body = JSON.parse(await readBody(req, CONFIG.maxBodyBytes).catch(() => '{}')); }
+    catch (e) { return sendJSON(res, 400, { error: 'invalid_body', message: '请求体不是合法 JSON' }); }
+    const token = body && body.access_token;
+    if (!token) return sendJSON(res, 401, { error: 'unauthenticated', message: '缺少 access_token' });
+    if (!CONFIG.endpoint) return sendJSON(res, 503, { error: 'server_misconfigured', message: '未配置 WB_ENDPOINT' });
+
+    // 1) 权威身份
+    let me;
+    try {
+      const up = await fetch(CONFIG.endpoint + '/.cloud/auth/v1/user/me', {
+        method: 'GET', headers: { Authorization: 'Bearer ' + token, 'x-wb-webapp-access-key': CONFIG.publishableKey }
+      });
+      const txt = await up.text();
+      if (!up.ok) return sendJSON(res, 401, { error: 'unauthenticated', message: 'user/me 校验失败：' + txt.slice(0, 200) });
+      me = JSON.parse(txt);
+    } catch (e) {
+      return sendJSON(res, 502, { error: 'upstream_unreachable', message: (e && e.message) || String(e) });
+    }
+
+    // 2) 候选账号标识（递归收集所有字符串值）
+    const cands = [];
+    (function collect(o, path) {
+      if (o == null) return;
+      if (typeof o === 'string') {
+        const v = o.trim();
+        if (v && v.length <= 128) cands.push({ key: v, from: path });
+        return;
+      }
+      if (typeof o === 'number' || typeof o === 'boolean') { cands.push({ key: String(o), from: path }); return; }
+      if (Array.isArray(o)) { o.forEach((x, i) => collect(x, path + '[' + i + ']')); return; }
+      if (typeof o === 'object') { Object.keys(o).forEach(k => collect(o[k], path ? path + '.' + k : k)); }
+    })(me, '');
+
+    const sessionUid = String(me && (me.sub || me.id || me.uid) || '').trim();
+    if (!sessionUid) return sendJSON(res, 400, { error: 'no_uid', message: 'user/me 未返回可用的登录主体标识' });
+
+    // 3) 读锚点表（anon 可读）
+    let anchors = [];
+    try {
+      const url = CONFIG.endpoint + '/.cloud/database/rest/hall_admin_accounts?select=account_key,display_name,role,status';
+      const up = await fetch(url, { method: 'GET', headers: { 'x-wb-webapp-access-key': CONFIG.publishableKey, Accept: 'application/json' } });
+      if (up.ok) anchors = JSON.parse(await up.text());
+    } catch (e) { audit('WARN 读锚点表失败 ' + (e && e.message)); }
+
+    // 4) 比对（精确 + 小写）
+    const hit = (() => {
+      for (const a of anchors) {
+        if (a.status !== 1 || a.role !== 2) continue;
+        for (const c of cands) {
+          if (c.key === a.account_key) return { account_key: a.account_key, label: a.display_name, matched: c.from };
+          if (c.key.toLowerCase() === String(a.account_key).toLowerCase()) return { account_key: a.account_key, label: a.display_name, matched: c.from + '(ci)' };
+        }
+      }
+      return null;
+    })();
+
+    // 5) 写绑定（诊断信息脱敏：只留字段名与前 8 字符）
+    const inspect = {};
+    (function mask(o, path) {
+      if (o == null) return;
+      if (typeof o === 'string') { inspect[path] = o.slice(0, 8) + (o.length > 8 ? '…' : ''); return; }
+      if (typeof o === 'number' || typeof o === 'boolean') { inspect[path] = String(o); return; }
+      if (Array.isArray(o)) { o.slice(0, 5).forEach((x, i) => mask(x, path + '[' + i + ']')); return; }
+      if (typeof o === 'object') { Object.keys(o).slice(0, 20).forEach(k => mask(o[k], path ? path + '.' + k : k)); }
+    })(me, '');
+
+    try {
+      const url = CONFIG.endpoint + '/.cloud/database/rest/hall_admin_bindings';
+      const payload = [{
+        session_uid: sessionUid,
+        account_key: hit ? hit.account_key : '',
+        account_label: hit ? (hit.label || hit.account_key) : (cands[0] ? cands[0].key.slice(0, 32) : ''),
+        inspect: inspect
+      }];
+      const up = await fetch(url + '?on_conflict=session_uid,account_key', {
+        method: 'POST',
+        headers: {
+          'x-wb-webapp-access-key': CONFIG.publishableKey,
+          Authorization: 'Bearer ' + token,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates,return=minimal'
+        },
+        body: JSON.stringify(payload)
+      });
+      const txt = await up.text();
+      if (!up.ok) {
+        audit('bind 写绑定失败 HTTP ' + up.status + ' ' + txt.slice(0, 160));
+        return sendJSON(res, 502, { error: 'binding_write_failed', message: '绑定写入失败：' + txt.slice(0, 200) });
+      }
+      audit('bind ' + (hit ? 'HIT ' + hit.account_key + ' via ' + hit.matched : 'MISS') + ' uid=' + sessionUid);
+      return sendJSON(res, 200, {
+        bound: !!hit,
+        session_uid: sessionUid,
+        account_key: hit ? hit.account_key : null,
+        matched_field: hit ? hit.matched : null,
+        inspect: inspect
+      });
+    } catch (e) {
+      audit('bind 异常 ' + (e && e.message));
+      return sendJSON(res, 502, { error: 'binding_write_failed', message: (e && e.message) || String(e) });
+    }
+  }
+
   // ---- 数据表代理 ----
   if (pathname.startsWith('/api/v1/db/')) {
     const table = pathname.slice('/api/v1/db/'.length).replace(/\/+$/, '');
