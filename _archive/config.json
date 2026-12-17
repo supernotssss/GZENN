@@ -1,0 +1,15 @@
+{
+  "app_name": "营业厅劳效看板",
+  "source_app_id": "wbapp_NSIy9rtoYyPI0fD5r9q1kj",
+  "host": "127.0.0.1",
+  "port": 8765,
+  "db_path": "data/app.db",
+  "seed_dir": "seed",
+  "default_operator": "local-admin",
+  "allow_record_write": true,
+  "notes": [
+    "独立运行项目默认不接入 WorkBuddy 云登录；「云端同步」面板改为读写本地后端 API。",
+    "业务数据以 seed/snapshot.json 的 2026-01-01 ~ 2026-12-08 已核验快照初始化。",
+    "F 分为离线预计算结果，保留 seed/fscore.json 原值，不在前端重算。"
+  ]
+}

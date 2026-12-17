@@ -1,0 +1,26 @@
+# ---- WorkBuddy 本地状态（不外发）----
+.workbuddy/
+
+# ---- 运行期配置 ----
+.env
+.env.local
+
+# ---- 依赖 ----
+node_modules/
+_check/node_modules/
+
+# ---- 构建与导入产物 ----
+data/excel_import_payload.json
+
+# ---- 归档与临时产物 ----
+_archive/*.bak_*
+_archive/单文件完整版_含双端_2026-12-10.html.bak_*
+__pycache__/
+*.pyc
+
+# ---- 编辑器 / 系统 ----
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log

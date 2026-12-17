@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>F 分公平分（人日归属口径 · 实算）· 营业厅劳效看板</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<nav class="site-nav"><div class="navwrap">
+  <a class="brand" href="index.html">营业厅劳效看板</a>
+  <div class="navlinks">
+      <a href="index.html">首页</a>
+      <a href="schedule.html">排班看板</a>
+      <a href="fscore.html" class="on">F 分公平分</a>
+      <a href="scope.html">口径对比</a>
+      <a href="weights.html">权重配置</a>
+      <a href="bizrank.html">单项排名</a>
+      <a href="totalrank.html">总劳效</a>
+      <a href="big4.html">四大类</a>
+      <a href="daily.html">日劳效</a>
+      <a href="compare.html">结构对照</a>
+      <a href="table.html">全员总表</a>
+      <a href="notes.html">说明</a>
+  </div>
+  <span class="nav-gap"></span>
+  <button class="btn sm" id="gxpEntryNav" type="button" style="color:#0f766e;font-weight:700">👥 用户端 / 管理端</button>
+</div></nav>
+<header class="pagehead"><div class="wrap">
+  <h1>F 分公平分（人日归属口径 · 实算）</h1>
+  <p class="sub">相对公平评分 · 跨厅跨月不可直接比较 · <a href="index.html">返回首页</a></p>
+</div></header>
+<div class="wrap">
+  <div class="kpis" id="kpis"></div>
+    <div class="ctrl">
+      <div class="ctrl-group">
+        <span class="ctrl-label">业务体系</span>
+        <div class="seg" id="sideSeg">
+          <button data-side="营业员端" class="on">营业员端</button>
+          <button data-side="导购端">导购端</button>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">统计粒度</span>
+        <div class="seg" id="granSeg">
+          <button data-gran="day">日</button>
+          <button data-gran="week">周</button>
+          <button data-gran="month">月</button>
+          <button data-gran="quarter">季</button>
+          <button data-gran="half">半年</button>
+          <button data-gran="all" class="on">全期</button>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">选择期间</span>
+        <select id="periodSel"></select>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">筛选业务</span>
+        <select id="bizSel"></select>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">计算口径</span>
+        <div class="seg" id="modeSeg">
+          <button data-mode="four" class="on">四大类加权</button>
+          <button data-mode="eleven">十一项加权</button>
+          <button data-mode="none">总业绩·不加权</button>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">显示口径</span>
+        <div class="seg" id="unitSeg">
+          <button data-unit="month" class="on">期间业绩</button>
+          <button data-unit="day">日劳效</button>
+        </div>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn" id="verBtn">🕘 更新记录</button>
+      <button class="btn" id="cloudBtn"><span class="dot" id="cloudDot"></span> 云端同步</button>
+      <button class="btn" id="wToggle">⚙ 权重配置</button>
+      <button class="btn" id="csvBtn">↓ 导出 CSV</button>
+      <button class="btn" id="printBtn">⎙ 打印</button>
+    </div>
+  <div class="status" id="status"></div>
+  <div class="card" id="fscoreCard">
+    <h2 id="secF">F 分公平分（人日归属口径 · 实算）</h2>
+    <div class="note">
+      <span class="pill ok">公式</span><b>F = 50 × (0.625 × R + 0.375 × C) × K</b>　——
+      <b>人日归属</b>：员工每天所在营业厅可能不同，一律按「人日」归属，不设主厅。<br>
+      R = <b>ΣV<sub>it</sub> ÷ Σmed(h<sub>it</sub>)</b>，med(h) = 同厅同期<b>人日创值中位数</b>（含本人，偶数取中间两位均值）；
+      同厅同期人日 &lt; 3 时该厅不参与 R（分子分母同时剔除）。<br>
+      C = clamp(ΣV<sub>it</sub> ÷ T<sub>i</sub>, 0.6, 1.5)（完成度，封顶）；
+      K = <b>(1÷D<sub>i</sub>)·ΣK(h<sub>it</sub>)</b>，K(h) = (I<sub>h</sub> ÷ Ī)<sup>0.35</sup> × (N̄ ÷ N<sub>h</sub>)<sup>0.20</sup>（厅难度系数，按人日加权）。
+      基准 R=C=K=1 时 F=50。<br>
+      <span class="pill">出勤口径</span>D = 有效出勤天数 =（周一至周五 − 落在工作日的公共假期）∪（国务院调休上班的周六日），
+      且当日排班厅∈三厅；当日无业绩记录按创值 0 计出勤。创值窗口 2026-01-01 ~ 2026-12-08。<br>
+      <span class="pill warn">注意</span>F 分是<b>相对公平评分</b>，不是绝对金额；跨厅、跨月不可直接比较；
+      V 只统计<b>有效出勤日</b>的创值（不含周末/假期创值），故与上方「总业绩」口径不同。
+      导购（温静欣、卢好意）不计入当班人数、不参与排名。范嘉欣 11 月起排班、业绩量极小（13,626 元），已排除。
+    </div>
+    <div id="fscore-board" style="margin-top:14px"></div>
+    <div id="fscore-month" style="margin-top:14px"></div>
+    <div id="fscore-compare" style="margin-top:14px"></div>
+    <details style="margin-top:14px">
+      <summary style="cursor:pointer;color:var(--brand);font-size:12.5px;font-weight:600">展开每位营业员的完整推导链（可逐项复核）</summary>
+      <div id="fscore-explain" style="margin-top:10px"></div>
+    </details>
+  </div>
+
+    <div class="foot">数据源：（2026年新）广州营业厅数据管理看板 20261208 版 · 2026-01-01 ~ 2026-12-08 全部日期（已核对指标分解 23,418,538.79 元）　|　本页为本地整理版，未覆盖线上应用，所有计算在浏览器本地完成</div>
+</div>
+<div class="modal" id="cloudPanel">
+  <div class="mbox">
+    <div class="mhead"><h3>云端同步 · 营业厅劳效看板</h3><button id="cloudClose" aria-label="关闭">×</button></div>
+    <div class="mbody">
+      <div class="mstate" id="cloudState"><span class="dot"></span><span>正在连接云端…</span></div>
+      <div id="cloudDataState" class="mnote">正在检查云端业绩数据…</div>
+      <div id="cloudMsg"></div>
+      <div class="mrow" id="cloudActions"></div>
+      <div id="cloudEdit" style="display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:12px"></div>
+      <div class="mnote">
+        云端数据：人员日业绩与月度指标存于云数据库；本页默认使用已核验的内嵌全年快照，只有点「刷新云端数据」才会读取云端并覆盖当前视图，读取失败时保留内嵌快照并明确提示。<br>
+        云端配置：业务体系、统计粒度、所选期间、两套权重、计算口径、业绩／日劳效选择，登录后跨设备恢复。<br>
+        修改权限：仅负责人白名单账号可编辑云端业绩，所有修改留痕。
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="verPanel">
+  <div class="mbox">
+    <div class="mhead"><h3>版本更新记录</h3><button id="verClose" aria-label="关闭">×</button></div>
+    <div class="mbody">
+      <div id="verList"></div>
+    </div>
+  </div>
+</div>
+<script src="assets/api.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/fscore.js"></script>
+<script src="assets/portal.js"></script>
+<script src="assets/schedule.js"></script>
+
+</body>
+</html>

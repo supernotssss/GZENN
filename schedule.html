@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>排班看板 · 营业厅劳效看板</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<nav class="site-nav"><div class="navwrap">
+  <a class="brand" href="index.html">营业厅劳效看板</a>
+  <div class="navlinks">
+      <a href="index.html">首页</a>
+      <a href="schedule.html" class="on">排班看板</a>
+      <a href="fscore.html">F 分公平分</a>
+      <a href="scope.html">口径对比</a>
+      <a href="weights.html">权重配置</a>
+      <a href="bizrank.html">单项排名</a>
+      <a href="totalrank.html">总劳效</a>
+      <a href="big4.html">四大类</a>
+      <a href="daily.html">日劳效</a>
+      <a href="compare.html">结构对照</a>
+      <a href="table.html">全员总表</a>
+      <a href="notes.html">说明</a>
+  </div>
+  <span class="nav-gap"></span>
+  <button class="btn sm" id="gxpEntryNav" type="button" style="color:#0f766e;font-weight:700">👥 用户端 / 管理端</button>
+</div></nav>
+<header class="pagehead"><div class="wrap">
+  <h1>排班看板</h1>
+  <p class="sub">日期 · 人员 · 班次 · 当班营业厅 · <a href="index.html">返回首页</a></p>
+</div></header>
+<div class="wrap">
+  <div class="card">
+    <div class="sec-title">
+      <div>
+        <h2><span class="no">班</span>排班看板</h2>
+        <p class="desc">日期 · 人员 · 班次 · 当班营业厅；数据源为云端 <b>hall_schedules</b>（未登录时回退本地浏览器数据）。</p>
+      </div>
+      <div class="sch-tools">
+        <input type="date" id="schDate" aria-label="排班日期">
+        <button class="btn sm" id="schToday" type="button">今天</button>
+        <button class="btn sm" id="schNext" type="button">明天</button>
+        <button class="btn sm" id="schLast" type="button">最近数据日</button>
+        <select id="schHall" aria-label="当班厅筛选"><option value="">全部营业厅</option></select>
+        <select id="schShift" aria-label="班次筛选"><option value="">全部班次</option></select>
+        <input type="text" id="schQ" placeholder="搜索姓名" aria-label="搜索姓名">
+        <button class="btn sm" id="schReload" type="button">重新读取</button>
+      </div>
+    </div>
+    <div class="kpis" id="schKpis"></div>
+    <div id="schBoard"></div>
+    <div class="sch-src" id="schSrc"></div>
+  </div>
+
+    <div class="foot">数据源：（2026年新）广州营业厅数据管理看板 20261208 版 · 2026-01-01 ~ 2026-12-08 全部日期（已核对指标分解 23,418,538.79 元）　|　本页为本地整理版，未覆盖线上应用，所有计算在浏览器本地完成</div>
+</div>
+<div class="modal" id="cloudPanel">
+  <div class="mbox">
+    <div class="mhead"><h3>云端同步 · 营业厅劳效看板</h3><button id="cloudClose" aria-label="关闭">×</button></div>
+    <div class="mbody">
+      <div class="mstate" id="cloudState"><span class="dot"></span><span>正在连接云端…</span></div>
+      <div id="cloudDataState" class="mnote">正在检查云端业绩数据…</div>
+      <div id="cloudMsg"></div>
+      <div class="mrow" id="cloudActions"></div>
+      <div id="cloudEdit" style="display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:12px"></div>
+      <div class="mnote">
+        云端数据：人员日业绩与月度指标存于云数据库；本页默认使用已核验的内嵌全年快照，只有点「刷新云端数据」才会读取云端并覆盖当前视图，读取失败时保留内嵌快照并明确提示。<br>
+        云端配置：业务体系、统计粒度、所选期间、两套权重、计算口径、业绩／日劳效选择，登录后跨设备恢复。<br>
+        修改权限：仅负责人白名单账号可编辑云端业绩，所有修改留痕。
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="verPanel">
+  <div class="mbox">
+    <div class="mhead"><h3>版本更新记录</h3><button id="verClose" aria-label="关闭">×</button></div>
+    <div class="mbody">
+      <div id="verList"></div>
+    </div>
+  </div>
+</div>
+<script src="assets/api.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/fscore.js"></script>
+<script src="assets/portal.js"></script>
+<script src="assets/schedule.js"></script>
+<script>
+/* ===== 排班看板：日期 / 人员 / 班次 / 当班厅（数据源 GZXA_SCHEDULE） ===== */
+(function(){
+  var S = window.GZXA_SCHEDULE;
+  if (!S) return;
+  var dateInput, hallSel, shiftSel, qInput, kpiBox, board, srcBox;
+  var cur = null;
+
+  function esc(s){ return S.esc(s); }
+  function wd(iso){ var d=new Date(iso+'T00:00:00'); return ['周日','周一','周二','周三','周四','周五','周六'][d.getDay()]; }
+  function relTag(iso){
+    var t=S.today();
+    if (iso===t) return '今天';
+    if (iso===S.tomorrow()) return '明天';
+    if (iso===S.addDays(t,-1)) return '昨天';
+    return '';
+  }
+  function shiftTag(code){ return '<span class="sch-shift" data-sh="'+esc(code)+'">'+esc(code)+'</span>'; }
+  function hallTag(r){ return '<span class="sch-hall">'+esc(r.hall_name||S.hallName(r.hall_code)||'—')+'</span>'; }
+  function attTag(a){ return a===1 ? '<span class="sch-pill g">出勤</span>' : '<span class="sch-pill">休息</span>'; }
+  function stTag(s){
+    if (s===2) return '<span class="sch-pill g">已通过</span>';
+    if (s===1) return '<span class="sch-pill w">待审核</span>';
+    if (s===3) return '<span class="sch-pill r">已驳回</span>';
+    return '<span class="sch-pill">草稿</span>';
+  }
+  function defaultDate(){
+    var t=S.today(), tm=S.tomorrow();
+    if (S.rowsByDate(t).length) return t;
+    if (S.rowsByDate(tm).length) return tm;
+    return S.latestDate() || t;
+  }
+  function rowsOf(){
+    var rows = S.rowsByDate(cur);
+    var h = hallSel.value, sh = shiftSel.value, q = (qInput.value||'').trim();
+    return rows.filter(function(r){
+      if (h && r.hall_code !== h) return false;
+      if (sh && r.shift_code !== sh) return false;
+      if (q && String(r.person_name).indexOf(q) < 0) return false;
+      return true;
+    });
+  }
+  function fillFilters(){
+    if (!hallSel.dataset.filled) {
+      S.halls.forEach(function(h){ var o=document.createElement('option'); o.value=h.hall_code; o.textContent=h.hall_name; hallSel.appendChild(o); });
+      hallSel.dataset.filled='1';
+    }
+    if (!shiftSel.dataset.filled) {
+      S.shifts.forEach(function(s){ var o=document.createElement('option'); o.value=s; o.textContent=s; shiftSel.appendChild(o); });
+      shiftSel.dataset.filled='1';
+    }
+  }
+  function drawKpis(rows){
+    var sum = S.summary(cur);
+    var halls = {};
+    rows.forEach(function(r){ if (r.attendance_status===1 && r.hall_name){ halls[r.hall_name]=1; } });
+    var hallCount = Object.keys(halls).length;
+    var shifts = Object.keys(sum.byShift).map(function(k){ return k+' '+sum.byShift[k]; }).join(' · ') || '—';
+    var items = [
+      ['当日在岗', sum.onDuty+' 人', rows.length+' 条排班记录', '#2563eb'],
+      ['当日休息', sum.rest+' 人', '班次为「休息」', '#94a3b8'],
+      ['在岗营业厅', hallCount+' 个', '曙光路 / 狮岭 / 凤凰南', '#10b981'],
+      ['班次分布', shifts, '全员班次构成', '#f59e0b'],
+      ['待审核', sum.pending+' 条', '需管理员审核', '#ec4899'],
+      ['排班数据日', S.dates().length+' 天', S.state.source==='cloud'?'云端 hall_schedules':'本地浏览器数据', '#6366f1']
+    ];
+    kpiBox.innerHTML = items.map(function(it){
+      return '<div class="kpi" style="--kc:'+it[3]+'"><div class="lab">'+esc(it[0])+'</div><div class="val num">'+esc(it[1])+'</div><div class="sub">'+esc(it[2])+'</div></div>';
+    }).join('');
+  }
+  function drawTable(rows){
+    if (!rows.length) {
+      var empty = S.rowsByDate(cur).length
+        ? '当前筛选条件下无排班记录，请调整营业厅 / 班次 / 姓名筛选。'
+        : '该日期暂无排班数据。排班由管理员在「用户端 / 管理端」按「今天排明天」规则维护，审核通过后写入云端 hall_schedules。';
+      board.innerHTML = '<div class="sch-empty"><b>'+esc(cur)+' 暂无排班</b>'+esc(empty)+'</div>';
+      return;
+    }
+    var head = '<thead><tr><th class="l">日期</th><th class="l">姓名</th><th class="l">端</th><th class="l">当班营业厅</th><th class="l">班次</th><th>出勤</th><th>审核状态</th><th>来源</th></tr></thead>';
+    var body = rows.map(function(r){
+      return '<tr>'+
+        '<td class="l">'+esc(r.work_date)+'</td>'+
+        '<td class="l">'+esc(r.person_name)+'</td>'+
+        '<td class="l" style="font-weight:400;color:var(--sub)">'+esc(r.side||'—')+'</td>'+
+        '<td class="l">'+hallTag(r)+'</td>'+
+        '<td class="l">'+shiftTag(r.shift_code)+'</td>'+
+        '<td>'+attTag(r.attendance_status)+'</td>'+
+        '<td>'+stTag(r.submit_status)+'</td>'+
+        '<td>'+esc(S.sourceName(r.source))+'</td></tr>';
+    }).join('');
+    board.innerHTML = '<table>'+head+'<tbody>'+body+'</tbody></table>';
+  }
+  function drawHalls(rows){
+    var sum = S.summary(cur);
+    var keys = Object.keys(sum.byHall);
+    if (!keys.length) { drawTable(rows); return; }
+    var cards = keys.map(function(k){
+      var g = sum.byHall[k];
+      var people = g.people.filter(function(r){ return r.attendance_status===1; })
+        .sort(function(a,b){ return String(a.person_name).localeCompare(String(b.person_name),'zh-CN'); });
+      var rest = g.people.length - people.length;
+      var li = people.length ? people.map(function(r){
+        return '<li><span class="nm">'+esc(r.person_name)+'</span><span class="mt">'+shiftTag(r.shift_code)+'</span></li>';
+      }).join('') : '<li><span class="nm" style="color:var(--muted)">无在岗人员</span><span class="mt"></span></li>';
+      return '<div class="sch-card"><h4>'+esc(k)+'<span class="sch-pill">'+g.onDuty+' 人</span></h4>'+
+        '<div class="sch-cnt">在岗 '+g.onDuty+' 人'+(rest?' · 休息 '+rest+' 人':'')+'</div><ul>'+li+'</ul></div>';
+    }).join('');
+    board.innerHTML = '<div class="sch-grid">'+cards+'</div>';
+  }
+  function draw(){
+    if (!cur) cur = defaultDate();
+    fillFilters();
+    dateInput.value = cur;
+    var rows = rowsOf();
+    drawKpis(rows);
+    drawTable(rows);
+    var rt = relTag(cur);
+    srcBox.innerHTML = '<span class="sch-pill '+(S.state.source==='cloud'?'g':'w')+'">'+esc(S.sourceLabel())+'</span>'+
+      '<span>当前日期 '+esc(cur)+' '+esc(wd(cur))+(rt?'（'+esc(rt)+'）':'')+'</span>'+
+      '<span>共 '+S.rowsByDate(cur).length+' 条 · 全量 '+S.state.rows.length+' 条</span>'+
+      '<a href="index.html">返回首页</a>';
+  }
+  function bind(){
+    dateInput = document.getElementById('schDate');
+    hallSel = document.getElementById('schHall');
+    shiftSel = document.getElementById('schShift');
+    qInput = document.getElementById('schQ');
+    kpiBox = document.getElementById('schKpis');
+    board = document.getElementById('schBoard');
+    srcBox = document.getElementById('schSrc');
+    if (!dateInput) return;
+    dateInput.addEventListener('change', function(){ cur = dateInput.value; draw(); });
+    document.getElementById('schToday').onclick = function(){ cur = S.today(); draw(); };
+    document.getElementById('schNext').onclick = function(){ cur = S.tomorrow(); draw(); };
+    document.getElementById('schLast').onclick = function(){ cur = S.latestDate() || S.today(); draw(); };
+    hallSel.addEventListener('change', draw);
+    shiftSel.addEventListener('change', draw);
+    qInput.addEventListener('input', draw);
+    document.getElementById('schReload').onclick = function(){
+      srcBox.innerHTML = '<span class="sch-pill w">正在重新读取…</span>';
+      S.invalidate().then(draw);
+    };
+  }
+  bind();
+  S.on(function(){ if (!cur) cur = defaultDate(); draw(); });
+  S.load().then(function(){ cur = defaultDate(); draw(); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>广州新奥 · 营业厅劳效看板 · 首页</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<nav class="site-nav"><div class="navwrap">
+  <a class="brand" href="index.html">营业厅劳效看板</a>
+  <div class="navlinks">
+      <a href="index.html" class="on">首页</a>
+      <a href="schedule.html">排班看板</a>
+      <a href="fscore.html">F 分公平分</a>
+      <a href="scope.html">口径对比</a>
+      <a href="weights.html">权重配置</a>
+      <a href="bizrank.html">单项排名</a>
+      <a href="totalrank.html">总劳效</a>
+      <a href="big4.html">四大类</a>
+      <a href="daily.html">日劳效</a>
+      <a href="compare.html">结构对照</a>
+      <a href="table.html">全员总表</a>
+      <a href="notes.html">说明</a>
+  </div>
+  <span class="nav-gap"></span>
+  <button class="btn sm" id="gxpEntryNav" type="button" style="color:#0f766e;font-weight:700">👥 用户端 / 管理端</button>
+</div></nav>
+<div class="hero">
+  <div class="wrap">
+    <div class="eyebrow"><i></i> GUANGZHOU XINAO · EFFICIENCY ANALYTICS</div>
+    <h1>营业厅劳效看板</h1>
+    <p>广州新奥 · 凤凰南路营业厅　|　2026年1月–12月 · 业绩概览 / 当日与次日业绩 / 排班 / F 分公平分　|　<a href="fscore.html" style="color:#fff;border-bottom:1px dashed rgba(255,255,255,.6)">完整分析 →</a></p>
+    <div class="tags">
+      <span id="tagRange">统计期 2026/1/1 – 12/8（含全部日期）</span><span>排名 12 人 · 营业员 10 / 导购 2</span>
+      <button class="btn sm" id="gxpEntryHero" type="button" style="background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3);color:#fff">👥 用户端 / 管理员端</button>
+    </div>
+  </div>
+</div>
+<div class="wrap">
+  <div class="kpis" id="kpis"></div>
+  <div class="card">
+    <div class="sec-title">
+      <div>
+        <h2><span class="no">日</span>当日 · 次日业绩</h2>
+        <p class="desc">今天与明天的全员业绩一览；数据随「用户端 / 管理端」提交（今天排明天）与云端同步更新。</p>
+      </div>
+    </div>
+    <div id="dayBoard"></div>
+  </div>
+  <div class="card">
+    <div class="sec-title">
+      <div>
+        <h2><span class="no">班</span>今日 · 明日排班</h2>
+        <p class="desc">全员当班厅与班次一览；与「排班看板」同源，数据取自云端 hall_schedules，随排班维护实时更新。</p>
+      </div>
+    </div>
+    <div id="schedBoard"></div>
+  </div>
+  <div class="card">
+    <div class="sec-title">
+      <div>
+        <h2><span class="no">F</span>公平分 · Top 10</h2>
+        <p class="desc">F 分公平分（人日归属口径 · 实算）当前榜单前十；完整口径、公式与逐人推导见「F 分公平分」页面。</p>
+      </div>
+    </div>
+    <div id="fBoard"></div>
+  </div>
+
+    <div class="foot">数据源：（2026年新）广州营业厅数据管理看板 20261208 版 · 2026-01-01 ~ 2026-12-08 全部日期（已核对指标分解 23,418,538.79 元）　|　本页为本地整理版，未覆盖线上应用，所有计算在浏览器本地完成</div>
+</div>
+<div class="modal" id="cloudPanel">
+  <div class="mbox">
+    <div class="mhead"><h3>云端同步 · 营业厅劳效看板</h3><button id="cloudClose" aria-label="关闭">×</button></div>
+    <div class="mbody">
+      <div class="mstate" id="cloudState"><span class="dot"></span><span>正在连接云端…</span></div>
+      <div id="cloudDataState" class="mnote">正在检查云端业绩数据…</div>
+      <div id="cloudMsg"></div>
+      <div class="mrow" id="cloudActions"></div>
+      <div id="cloudEdit" style="display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:12px"></div>
+      <div class="mnote">
+        云端数据：人员日业绩与月度指标存于云数据库；本页默认使用已核验的内嵌全年快照，只有点「刷新云端数据」才会读取云端并覆盖当前视图，读取失败时保留内嵌快照并明确提示。<br>
+        云端配置：业务体系、统计粒度、所选期间、两套权重、计算口径、业绩／日劳效选择，登录后跨设备恢复。<br>
+        修改权限：仅负责人白名单账号可编辑云端业绩，所有修改留痕。
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="verPanel">
+  <div class="mbox">
+    <div class="mhead"><h3>版本更新记录</h3><button id="verClose" aria-label="关闭">×</button></div>
+    <div class="mbody">
+      <div id="verList"></div>
+    </div>
+  </div>
+</div>
+<script src="assets/api.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/fscore.js"></script>
+<script src="assets/portal.js"></script>
+<script src="assets/schedule.js"></script>
+<script>
+/* ===== 首页：当日 / 次日业绩 ===== */
+(function(){
+  function p2(n){ return String(n).padStart(2,'0'); }
+  function todayISO(){ var d=new Date(); return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
+  function addDays(iso,n){ var d=new Date(iso+'T00:00:00'); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()); }
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c];}); }
+  var money = function(n){ return Math.round(Number(n)||0).toLocaleString('zh-CN'); };
+
+  var dates = {};
+  RAW.people.forEach(function(p){ (p.days||[]).forEach(function(r){ dates[r.d]=1; }); });
+  var all = Object.keys(dates).sort();
+  var today = todayISO(), tomorrow = addDays(today,1);
+  var d1 = dates[today] ? today : (all.length ? all[all.length-1] : null);
+  var d2 = d1 ? addDays(d1,1) : null;
+
+  function rowsFor(iso){
+    var rows = [];
+    RAW.people.forEach(function(p){
+      var r = (p.days||[]).find(function(x){ return x.d===iso; });
+      if (r){ var t = r.v.reduce(function(a,b){ return a+(Number(b)||0); },0); rows.push({n:p.name, v:t}); }
+    });
+    rows.sort(function(a,b){ return b.v-a.v; });
+    return rows.filter(function(x){ return x.v>0; });
+  }
+  function colHTML(title, sub, iso){
+    var rows = iso ? rowsFor(iso) : [];
+    var sum = rows.reduce(function(a,x){ return a+x.v; },0);
+    var body = rows.length ? rows.map(function(x){
+      return '<tr><td class="name">'+esc(x.n)+'</td><td>¥'+money(x.v)+'</td></tr>';
+    }).join('') : '<tr><td class="name" style="color:var(--muted)">暂无数据</td><td style="color:var(--muted)">—</td></tr>';
+    return '<div class="daycol"><h3>'+title+'</h3><div class="dsub">'+sub+'</div>'+
+      '<table class="daytbl"><tbody>'+body+'</tbody>'+
+      '<tfoot><tr><td class="name">当日合计</td><td>'+(rows.length?'¥'+money(sum):'—')+'</td></tr></tfoot></table></div>';
+  }
+  var note = '';
+  if (!dates[today] && d1){
+    note = '<div class="note" style="margin-top:10px;font-size:12px"><span class="pill">说明</span>今日 '+today+' 与次日 '+tomorrow+' 暂无数据（数据截至 '+RAW.meta.end+'），以上展示最近数据日 '+d1+' 及其次日对比；新数据经「用户端 / 管理端」提交或云端同步后自动呈现。</div>';
+  }
+  var html =
+    colHTML(dates[today] ? '今日业绩 · '+today : '最近数据日 · '+d1,
+            dates[today] ? '全员当日创值（全部日期口径）' : '全员当日创值（全部日期口径）', d1) +
+    colHTML(dates[tomorrow] ? '次日业绩 · '+tomorrow : '次日 · '+(d2||'—'),
+            dates[tomorrow] ? '全员次日创值（全部日期口径）' : '明日排班与业绩以「用户端 / 管理端」今天排明天规则维护', d2);
+  var box = document.getElementById('dayBoard');
+  if (box){ box.innerHTML = '<div class="home-grid">'+html+'</div>'+note; }
+})();
+
+/* ===== 首页：公平分摘要（Top 10） ===== */
+(function(){
+  var box = document.getElementById('fBoard');
+  if (!box || typeof F === 'undefined') return;
+  var ov = F.overall || [];
+  var rows = ov.slice(0,10).map(function(r,i){
+    return '<tr><td><span class="rank">'+(i+1)+'</span></td><td>'+r.name+'</td>'+
+      '<td><b>'+(r.F!=null?r.F.toFixed(2):'—')+'</b></td><td>'+r.days+'</td>'+
+      '<td>'+(r.sum_v!=null?Math.round(r.sum_v).toLocaleString('zh-CN'):'—')+'</td>'+
+      '<td>'+(r.R!=null?r.R.toFixed(3):'—')+'</td>'+
+      '<td>'+(r.C!=null?r.C.toFixed(3):'—')+'</td>'+
+      '<td>'+(r.K!=null?r.K.toFixed(3):'—')+'</td></tr>';
+  }).join('');
+  box.innerHTML =
+    '<table><thead><tr><th>#</th><th>姓名</th><th>F 分</th><th>出勤D</th><th>期间创值V</th><th>R 同侪</th><th>C 完成度</th><th>K 难度</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+    '<div class="fmini-note">F = 50 × (0.625 × R + 0.375 × C) × K · 人日归属口径 · <a href="fscore.html">查看完整公式、口径说明与推导链 →</a></div>';
+})();
+</script><script>
+/* ===== 首页：今日 / 明日排班（数据源：GZXA_SCHEDULE，与排班看板同源） ===== */
+(function(){
+  var S = window.GZXA_SCHEDULE;
+  var box = document.getElementById('schedBoard');
+  if (!box || !S) return;
+  function esc(s){ return S.esc(s); }
+  function wd(iso){ var d=new Date(iso+'T00:00:00'); return ['周日','周一','周二','周三','周四','周五','周六'][d.getDay()]; }
+  function draw(){
+    var t=S.today(), tm=S.tomorrow();
+    /* 今日/明日均未排班时，回退展示「最近数据日」，避免首页出现空卡片 */
+    var cols=[['今日',t],['明日',tm]];
+    var hasToday=S.rowsByDate(t).length>0, hasTomorrow=S.rowsByDate(tm).length>0;
+    var fallback='';
+    if(!hasToday && !hasTomorrow){
+      var ds=S.dates().filter(function(d){ return d<=t; });
+      var last=ds.length ? ds[ds.length-1] : (S.dates().length ? S.dates().pop() : '');
+      if(last && S.rowsByDate(last).length){
+        cols.push(['最近数据日',last]);
+        fallback=last;
+      }
+    }
+    var html=cols.map(function(o){
+      var rows=S.rowsByDate(o[1]).slice().sort(function(a,b){ return String(a.person_name).localeCompare(String(b.person_name),'zh-CN'); });
+      var body = rows.length ? rows.map(function(r){
+        return '<tr><td class="name">'+esc(r.person_name)+'</td>'+
+          '<td><span class="sch-hall">'+esc(r.hall_name||S.hallName(r.hall_code))+'</span></td>'+
+          '<td><span class="sch-shift" data-sh="'+esc(r.shift_code)+'">'+esc(r.shift_code)+'</span></td></tr>';
+      }).join('') : '<tr><td class="name" style="color:var(--muted)">暂无排班</td><td colspan="2" style="text-align:right;color:var(--muted)">—</td></tr>';
+      return '<div class="daycol"><h3>'+o[0]+' · '+o[1]+' <span style="font-weight:600;color:var(--muted);font-size:11.5px">'+wd(o[1])+'</span></h3>'+
+        '<div class="dsub">'+(rows.length ? rows.length+' 人已排班' : '尚无排班记录')+'</div>'+
+        '<table class="daytbl"><thead><tr><th class="name">姓名</th><th>当班厅</th><th>班次</th></tr></thead><tbody>'+body+'</tbody></table></div>';
+    }).join('');
+    var note = fallback ? '<div class="note" style="margin-top:10px;font-size:12px"><span class="pill">说明</span>今日 '+t+' 与明日 '+tm+' 暂无排班记录，以上展示最近数据日 '+fallback+'；管理员在「用户端 / 管理端」提交明日排班后即自动切换。</div>' : '';
+    box.innerHTML='<div class="home-grid">'+html+'</div>'+note+
+      '<div class="sch-src"><span class="sch-pill '+(S.state.source==='cloud'?'g':'w')+'">'+esc(S.sourceLabel())+'</span>'+
+      '<a href="schedule.html">查看完整排班看板 →</a></div>';
+  }
+  S.on(draw);
+  S.load().then(draw);
+})();
+</script>
+</body>
+</html>

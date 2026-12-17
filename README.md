@@ -1,0 +1,136 @@
+# 广州新奥 · 营业厅劳效看板
+
+> 多页面静态前端 + 单端口后端 + Excel→云数据库工具链
+> 目标形态：可对外分享的独立网站（WorkBuddy 发布 / 自建主机均可）
+
+---
+
+## 1. 这个项目是什么
+
+一个面向广州新奥营业厅的经营看板：11 项业务的业绩分析、F 分公平分、排班管理、用户端/管理端双端交互。
+
+| 层 | 目录 | 说明 |
+|---|---|---|
+| 前端 | `*.html` + `assets/` | 12 个页面 + 共享资产（无构建框架，纯静态，可任意静态托管） |
+| 后端 | `server/server.js` | Node ≥18 标准库单端口服务：静态托管 + `/api/v1/*` 数据库代理 |
+| 数据层 | WorkBuddy 云数据库 | Postgres + RLS，14 张表（`hall_*`），见 `schema.sql` / `baas_schema_postgres.sql` |
+| 数据源 | 每日导出的源工作簿 | `kdocs_latest_export.xlsx`（36 sheet），经 `tools/` 导入云端 |
+| 构建 | `build_pages.py` | 从母版 `_archive/单文件完整版_含双端_2026-12-10.html` 拆分生成 12 页 + 4 份共享脚本 |
+| 校验 | `_check/*.js` | jsdom 全站渲染校验（50 项断言） |
+
+## 2. 快速开始
+
+```bash
+# 依赖：Node ≥ 18、Python ≥ 3.9（仅构建脚本需要）
+cp .env.example .env      # 按实际环境填写
+
+# 1) 构建（从母版重新生成页面与共享脚本）
+npm run build
+
+# 2) 启动（单端口：静态站点 + API 同源）
+npm start                 # → http://127.0.0.1:8799
+
+# 3) 校验（13 页渲染 + 排班要素 + 管理端）
+npm run verify
+```
+
+纯静态形态（不启后端）仍可用，前端会自动降级为直连云 SDK：
+
+```bash
+npm run start:static
+```
+
+## 3. 数据流：Excel → 云数据库 → 站点
+
+```text
+kdocs_latest_export.xlsx（每日导出，36 sheet）
+   │  排班表 / 个人每日表 / 营业厅个人完成
+   ▼
+tools/import_excel_to_db.js ──upsert──▶ WorkBuddy 云数据库
+   │                                        hall_schedules / hall_daily_perf / hall_monthly_target
+   ▼                                        （RLS：读对 anon 开放，写需管理员白名单）
+tools/verify_excel_vs_db.js ──逐字段比对──▶ 一致性报告
+   ▲
+   │  /api/v1/db/<table>（后端代理，带登录用户 token）
+   ▼
+浏览器 ──▶ assets/api.js（GZXA_API）──▶ server/server.js ──▶ WorkBuddy 云数据库
+```
+
+`assets/api.js` 的取数顺序：**先打后端**（`/api/v1/health` 探测成功即走代理），探测失败才降级直连云 SDK。
+两种模式对上层调用完全同构（`select/eq/order/range/limit/maybeSingle/insert/update/upsert/delete`），
+因此纯静态托管形态不会因为本次改造而中断服务。
+
+## 4. Excel 字段映射（口径基准）
+
+| Excel 工作表 | 关键列（1-based） | 映射到表 | 映射到字段 |
+|---|---|---|---|
+| 排班表 | 日期 / 人员 / 当班营业厅 | `hall_schedules` | `work_date` / `person_name` / `hall_code`+`hall_name`+`column65_value` |
+| 个人每日表（13 张） | 51,55 / 39 / 43 / 35 / 31 / 47 / 17,22,27 / 57 | `hall_daily_perf` | `insurance` / `self_valve` / `ai_valve` / `gas_alarm` / `buried_pipe` / `insulation_head` / `geruite` / `raw_total` |
+| 营业厅个人完成 | 第 7 + (月-1)×15 列 | `hall_monthly_target` | `target`（保险口径） |
+
+口径要点：
+
+- **业务项→Excel 列映射只有 6 项有来源**：`蓝牙卡 / 生态美的 / E安卫士 / 生态欧派` 在源表中无对应列，恒为 0。
+- **业绩只取工作日**（周一~周五），周末业绩不入库；Excel 含周末 → 逐字段比对时会出现"Excel 有、DB 无"的整行差异。
+- **`hall_monthly_target` 被压平为"保险目标"单值**，源表同格还有 12 个业务项目标与合计 → 6~12 月与源表已发生口径漂移（实测一致率 48%），需人工核对。
+- 手工百分号编码中文过滤参数会查不到数据（`person_name=eq.%E9%AB%A5...`），请用 `curl --data-urlencode`。
+
+## 5. 环境变量
+
+见 `.env.example`。要点：
+
+| 变量 | 用途 | 缺失后果 |
+|---|---|---|
+| `WB_ENDPOINT` | 云数据库地址 | 后端代理不可用，前端降级直连 |
+| `WB_PUBLISHABLE_KEY` | 认证 SDK 公开凭证 | 同上；**该值必然下发到浏览器**（WorkBuddy 认证 SDK 设计），写操作靠 RLS 兜底 |
+| `WB_ACCESS_TOKEN` | 管理员 token，仅命令行工具用 | 云端写操作被 RLS 拒绝（`DATABASE_42501`） |
+| `DASHBOARD_SOURCE_XLSX` | 每日导出的源工作簿 | 导入/校验工具无法定位数据源 |
+
+## 6. 发布
+
+### 6.1 WorkBuddy 托管（当前形态）
+
+`node server/server.js` 为单端口 HTTP 服务，可直接由 WorkBuddy 发布/托管：
+静态资源与 `/api/v1/*` 同源，无需额外域名。
+
+### 6.2 纯静态托管
+
+把 `*.html` + `assets/` 上传到任意静态托管即可；前端会自动降级直连云 SDK（见 §3）。
+
+## 7. 运维要点
+
+- **母版是唯一构建源**：改动页面必须改 `_archive/单文件完整版_含双端_2026-12-10.html`（或 `patch_master*.py`），否则 `npm run build` 会覆盖。
+  母版正文片段按行号提取，**在正文区之前增删行会导致片段错位**；`build_pages.py` 内置护栏会在错位时直接报错中止。
+- **写操作需要管理员白名单**：`hall_admin` 为空时，登录用户也无法写（RLS 要求 `auth.uid()` 命中白名单）。
+- **排班云端表当前为空**（`hall_schedules` 0 行），需管理员登录后执行「导入源表排班到云端」回灌 779 条留存窗口数据。
+
+## 8. 目录速览
+
+```text
+├── server/server.js            单端口后端（静态 + /api/v1/db 代理）
+├── assets/
+│   ├── api.js                  GZXA_API 前端数据访问层（后端优先 / 直连降级）
+│   ├── engine.js               业绩引擎（含内嵌业绩快照 RAW）
+│   ├── fscore.js               F 分公平分
+│   ├── portal.js               用户端 / 管理端
+│   └── schedule.js             排班数据层（GZXA_SCHEDULE）
+├── tools/
+│   ├── import_excel_to_db.js   Excel → 云数据库 upsert 载荷（支持 --apply）
+│   └── verify_excel_vs_db.js   Excel ↔ 云数据库逐字段一致性校验
+├── _check/                     jsdom 全站校验（check / check_schedule / check_admin）
+├── _archive/                   母版与历史归档
+├── schema.sql / baas_schema_postgres.sql   表结构（MySQL 版 / Postgres 版）
+├── openapi.json                接口契约草案（注意：线上实际数据通道是 PostgREST，非 /api/v1）
+└── build_pages.py              构建脚本（母版 → 页面 + 共享脚本）
+```
+
+## 9. 已知问题
+
+| # | 问题 | 影响 | 状态 |
+|---|---|---|---|
+| 1 | `hall_admin` 白名单为空 | 所有写接口对任何人都不可用 | 需人工在云端补白名单 |
+| 2 | `hall_schedules` 云端 0 行 | 排班看板只能看内置快照 | 需管理员登录后回灌 |
+| 3 | 4/11 业务项在源表无来源列 | `蓝牙卡/生态美的/E安卫士/生态欧派` 恒为 0 | 口径确认中 |
+| 4 | 月度目标 6~12 月口径漂移 | 目标达成率口径与源表不一致 | 需人工核对 |
+| 5 | `openapi.json` 与线上实现不一致 | 文档描述的 `/api/v1/*` 业务路由线上 404 | 以 `assets/api.js` + `server/server.js` 为准 |
+| 6 | 业绩快照 `RAW` 内嵌在前端产物 | 全年明细可被任意访客读取 | 需改为后端分页下发 |

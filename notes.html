@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>口径与使用说明 · 营业厅劳效看板</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<nav class="site-nav"><div class="navwrap">
+  <a class="brand" href="index.html">营业厅劳效看板</a>
+  <div class="navlinks">
+      <a href="index.html">首页</a>
+      <a href="schedule.html">排班看板</a>
+      <a href="fscore.html">F 分公平分</a>
+      <a href="scope.html">口径对比</a>
+      <a href="weights.html">权重配置</a>
+      <a href="bizrank.html">单项排名</a>
+      <a href="totalrank.html">总劳效</a>
+      <a href="big4.html">四大类</a>
+      <a href="daily.html">日劳效</a>
+      <a href="compare.html">结构对照</a>
+      <a href="table.html">全员总表</a>
+      <a href="notes.html" class="on">说明</a>
+  </div>
+  <span class="nav-gap"></span>
+  <button class="btn sm" id="gxpEntryNav" type="button" style="color:#0f766e;font-weight:700">👥 用户端 / 管理端</button>
+</div></nav>
+<header class="pagehead"><div class="wrap">
+  <h1>口径与使用说明</h1>
+  <p class="sub">数据口径、统计范围与使用提醒 · <a href="index.html">返回首页</a></p>
+</div></header>
+<div class="wrap">
+    <div class="ctrl">
+      <div class="ctrl-group">
+        <span class="ctrl-label">业务体系</span>
+        <div class="seg" id="sideSeg">
+          <button data-side="营业员端" class="on">营业员端</button>
+          <button data-side="导购端">导购端</button>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">统计粒度</span>
+        <div class="seg" id="granSeg">
+          <button data-gran="day">日</button>
+          <button data-gran="week">周</button>
+          <button data-gran="month">月</button>
+          <button data-gran="quarter">季</button>
+          <button data-gran="half">半年</button>
+          <button data-gran="all" class="on">全期</button>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">选择期间</span>
+        <select id="periodSel"></select>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">筛选业务</span>
+        <select id="bizSel"></select>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">计算口径</span>
+        <div class="seg" id="modeSeg">
+          <button data-mode="four" class="on">四大类加权</button>
+          <button data-mode="eleven">十一项加权</button>
+          <button data-mode="none">总业绩·不加权</button>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">显示口径</span>
+        <div class="seg" id="unitSeg">
+          <button data-unit="month" class="on">期间业绩</button>
+          <button data-unit="day">日劳效</button>
+        </div>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn" id="verBtn">🕘 更新记录</button>
+      <button class="btn" id="cloudBtn"><span class="dot" id="cloudDot"></span> 云端同步</button>
+      <button class="btn" id="wToggle">⚙ 权重配置</button>
+      <button class="btn" id="csvBtn">↓ 导出 CSV</button>
+      <button class="btn" id="printBtn">⎙ 打印</button>
+    </div>
+  <div class="status" id="status"></div>
+  <div class="notes">
+    <div class="note">
+      <h3 id="secNotes">口径说明</h3>
+      <ul>
+        <li><b>核心口径</b>：页面 KPI、排名与总表默认使用「全部日期业绩」，即含工作日、周六日、节假日所有已接入人员日记录；F 分仍单独使用「有效出勤日创值」。</li>
+        <li><b>日期拆分</b>：「仅工作日」= 周一至周五 − 19 个落在工作日的公共假期 + 6 个国务院调休上班的周六日；「仅周六日」= 日历周六日 − 6 个调休上班日；「节假日工作日」单独列示，用于让全部日期总额完整勾稽。</li>
+        <li><b>统计范围</b>：<b id="noteEnd">2026/01/01 ~ 2026/12/08</b>，共 2830 条人员日记录；20261208 版工作簿全量重读——非保险业务取自 13 张营业员个人每日表，保险按「保险订单」结算日期归属经纪人；已与「营业厅指标分解」逐月逐品核对一致（合计 23,418,538.79 元）。</li>
+        <li><b>工作日分母</b>：231 天 = 244（周一至周五）− 19（落在工作日的公共假期，仅曙光路开门按非工作日）+ 6（调休上班周六日，三厅均开计入）。周末 98 天：调休上班 6、曙光路开门 85、值班 2、按周六日处理 5（4/25、5/31、7/25、10/11、11/21）。</li>
+        <li><b>两套业务体系分开算</b>：营业员端（11 人有业绩，其中范嘉欣按此前裁定不参与排名与 F 分、业绩计入总额）与导购端（温静欣、卢好意 2 人）各自独立聚合、独立排名、独立权重，互不混合；口径对比面板同时提供双体系合计。</li>
+        <li><b>统计粒度</b>：日 / 周（ISO 周）/ 月 / 季度 / 半年 / 全期。指标按期间覆盖月份折算；「期间业绩 / 日劳效」切换只改变展示单位，不改变底层日期范围。</li>
+        <li><b>四大类</b>：燃气具 / 暗装业务 / 安防产品 / 保险产品；<b>十一项</b>为公司创值全部业务。四大类之和 = 十一项之和 = 总业绩。</li>
+        <li><b>数据边界</b>：12 月数据截至 12-08（周二，属工作日）；云端同步仅作手动对账入口，默认使用内嵌已核验快照。</li>
+      </ul>
+    </div>
+    <div class="note">
+      <h3>使用与数据提醒</h3>
+      <ul>
+        <li><b>建议浏览顺序</b>：先看「口径对比」确认全部日期、工作日、周六日结构；再看 F 分公平分；最后按①—⑦进入权重、单项、总劳效、四大类、日劳效、结构与全员总表。</li>
+        <li><b>联动规则</b>：业务体系、统计粒度、选择期间会同时影响 KPI、排名、图表、总表与口径对比；筛选业务和计算口径主要影响劳效排名；显示口径切换「期间业绩 / 日劳效」。</li>
+        <li><b>权重</b>：四大类与十一项两套权重独立编辑，默认按当前业务体系全部日期业绩占比生成；合计必须为 100%，不等于时状态条标红，可一键归一化。</li>
+        <li><b>数据安全</b>：本页为本地副本，未覆盖线上应用；所有计算在浏览器本地完成，支持 CSV 导出与打印。登录后可同步配置，负责人白名单可编辑云端业绩并留痕。</li>
+      </ul>
+    </div>
+  </div>
+
+    <div class="foot">数据源：（2026年新）广州营业厅数据管理看板 20261208 版 · 2026-01-01 ~ 2026-12-08 全部日期（已核对指标分解 23,418,538.79 元）　|　本页为本地整理版，未覆盖线上应用，所有计算在浏览器本地完成</div>
+</div>
+<div class="modal" id="cloudPanel">
+  <div class="mbox">
+    <div class="mhead"><h3>云端同步 · 营业厅劳效看板</h3><button id="cloudClose" aria-label="关闭">×</button></div>
+    <div class="mbody">
+      <div class="mstate" id="cloudState"><span class="dot"></span><span>正在连接云端…</span></div>
+      <div id="cloudDataState" class="mnote">正在检查云端业绩数据…</div>
+      <div id="cloudMsg"></div>
+      <div class="mrow" id="cloudActions"></div>
+      <div id="cloudEdit" style="display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:12px"></div>
+      <div class="mnote">
+        云端数据：人员日业绩与月度指标存于云数据库；本页默认使用已核验的内嵌全年快照，只有点「刷新云端数据」才会读取云端并覆盖当前视图，读取失败时保留内嵌快照并明确提示。<br>
+        云端配置：业务体系、统计粒度、所选期间、两套权重、计算口径、业绩／日劳效选择，登录后跨设备恢复。<br>
+        修改权限：仅负责人白名单账号可编辑云端业绩，所有修改留痕。
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="verPanel">
+  <div class="mbox">
+    <div class="mhead"><h3>版本更新记录</h3><button id="verClose" aria-label="关闭">×</button></div>
+    <div class="mbody">
+      <div id="verList"></div>
+    </div>
+  </div>
+</div>
+<script src="assets/api.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/fscore.js"></script>
+<script src="assets/portal.js"></script>
+<script src="assets/schedule.js"></script>
+
+</body>
+</html>

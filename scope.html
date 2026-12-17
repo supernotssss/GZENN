@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>口径对比 · 营业厅劳效看板</title>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+<nav class="site-nav"><div class="navwrap">
+  <a class="brand" href="index.html">营业厅劳效看板</a>
+  <div class="navlinks">
+      <a href="index.html">首页</a>
+      <a href="schedule.html">排班看板</a>
+      <a href="fscore.html">F 分公平分</a>
+      <a href="scope.html" class="on">口径对比</a>
+      <a href="weights.html">权重配置</a>
+      <a href="bizrank.html">单项排名</a>
+      <a href="totalrank.html">总劳效</a>
+      <a href="big4.html">四大类</a>
+      <a href="daily.html">日劳效</a>
+      <a href="compare.html">结构对照</a>
+      <a href="table.html">全员总表</a>
+      <a href="notes.html">说明</a>
+  </div>
+  <span class="nav-gap"></span>
+  <button class="btn sm" id="gxpEntryNav" type="button" style="color:#0f766e;font-weight:700">👥 用户端 / 管理端</button>
+</div></nav>
+<header class="pagehead"><div class="wrap">
+  <h1>全部日期 / 工作日 / 周六日业绩对比</h1>
+  <p class="sub">口径总览 / 月度结构 / 单人拆分 · <a href="index.html">返回首页</a></p>
+</div></header>
+<div class="wrap">
+  <div class="kpis" id="kpis"></div>
+    <div class="ctrl">
+      <div class="ctrl-group">
+        <span class="ctrl-label">业务体系</span>
+        <div class="seg" id="sideSeg">
+          <button data-side="营业员端" class="on">营业员端</button>
+          <button data-side="导购端">导购端</button>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">统计粒度</span>
+        <div class="seg" id="granSeg">
+          <button data-gran="day">日</button>
+          <button data-gran="week">周</button>
+          <button data-gran="month">月</button>
+          <button data-gran="quarter">季</button>
+          <button data-gran="half">半年</button>
+          <button data-gran="all" class="on">全期</button>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">选择期间</span>
+        <select id="periodSel"></select>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">筛选业务</span>
+        <select id="bizSel"></select>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">计算口径</span>
+        <div class="seg" id="modeSeg">
+          <button data-mode="four" class="on">四大类加权</button>
+          <button data-mode="eleven">十一项加权</button>
+          <button data-mode="none">总业绩·不加权</button>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">显示口径</span>
+        <div class="seg" id="unitSeg">
+          <button data-unit="month" class="on">期间业绩</button>
+          <button data-unit="day">日劳效</button>
+        </div>
+      </div>
+      <div class="spacer"></div>
+      <button class="btn" id="verBtn">🕘 更新记录</button>
+      <button class="btn" id="cloudBtn"><span class="dot" id="cloudDot"></span> 云端同步</button>
+      <button class="btn" id="wToggle">⚙ 权重配置</button>
+      <button class="btn" id="csvBtn">↓ 导出 CSV</button>
+      <button class="btn" id="printBtn">⎙ 打印</button>
+    </div>
+  <div class="status" id="status"></div>
+  <div class="card" id="scopeCard">
+    <div class="sec-title">
+      <div>
+        <h2><span class="no">总</span>全部日期 / 工作日 / 周六日业绩对比</h2>
+        <p class="desc" id="scopeDesc">按当前统计期间动态计算；用于看清「全部业绩」由哪些日期类型构成，不参与 F 分公式。</p>
+      </div>
+      <div class="formula">全部日期 = 仅工作日 + 仅周六日 + 节假日工作日</div>
+    </div>
+    <div class="scope-tabs" role="tablist">
+      <button class="scope-tab on" data-scope="summary">口径总览</button>
+      <button class="scope-tab" data-scope="monthly">月度结构</button>
+      <button class="scope-tab" data-scope="people">单人拆分</button>
+    </div>
+    <div id="scopeSummary" class="scope-view on"></div>
+    <div id="scopeMonthly" class="scope-view"></div>
+    <div id="scopePeople" class="scope-view"></div>
+    <div class="scope-note">
+      <b>口径定义</b>：「仅工作日」= 周一至周五 − 19 个落在工作日的公共假期 + 6 个国务院调休上班的周六日；
+      「仅周六日」= 日历周六日 − 6 个调休上班日；「节假日工作日」= 落在周一至周五的公共假期。
+      4/25、5/31、7/25、10/11、11/21 已按业务裁定归为周六日。F 分仍只使用有效出勤日创值。
+    </div>
+  </div>
+
+    <div class="foot">数据源：（2026年新）广州营业厅数据管理看板 20261208 版 · 2026-01-01 ~ 2026-12-08 全部日期（已核对指标分解 23,418,538.79 元）　|　本页为本地整理版，未覆盖线上应用，所有计算在浏览器本地完成</div>
+</div>
+<div class="modal" id="cloudPanel">
+  <div class="mbox">
+    <div class="mhead"><h3>云端同步 · 营业厅劳效看板</h3><button id="cloudClose" aria-label="关闭">×</button></div>
+    <div class="mbody">
+      <div class="mstate" id="cloudState"><span class="dot"></span><span>正在连接云端…</span></div>
+      <div id="cloudDataState" class="mnote">正在检查云端业绩数据…</div>
+      <div id="cloudMsg"></div>
+      <div class="mrow" id="cloudActions"></div>
+      <div id="cloudEdit" style="display:none;margin-top:12px;border-top:1px solid var(--line);padding-top:12px"></div>
+      <div class="mnote">
+        云端数据：人员日业绩与月度指标存于云数据库；本页默认使用已核验的内嵌全年快照，只有点「刷新云端数据」才会读取云端并覆盖当前视图，读取失败时保留内嵌快照并明确提示。<br>
+        云端配置：业务体系、统计粒度、所选期间、两套权重、计算口径、业绩／日劳效选择，登录后跨设备恢复。<br>
+        修改权限：仅负责人白名单账号可编辑云端业绩，所有修改留痕。
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="verPanel">
+  <div class="mbox">
+    <div class="mhead"><h3>版本更新记录</h3><button id="verClose" aria-label="关闭">×</button></div>
+    <div class="mbody">
+      <div id="verList"></div>
+    </div>
+  </div>
+</div>
+<script src="assets/api.js"></script>
+<script src="assets/engine.js"></script>
+<script src="assets/fscore.js"></script>
+<script src="assets/portal.js"></script>
+<script src="assets/schedule.js"></script>
+
+</body>
+</html>

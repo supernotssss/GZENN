@@ -1,0 +1,3203 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "广州新奥营业厅看板 · 用户端/管理端 API",
+    "version": "1.0.0",
+    "description": "统一响应 {code,message,data,traceId}；分页 page 从 1 开始、size 默认 20 上限 100；排序 sort=+created_at,-updated_at；过滤 filter.field=value；搜索 q=keyword。鉴权 Bearer JWT。敏感接口限流 60 次/分钟；请求携带 X-Request-Id 防重放（缓存 5 分钟）；响应支持 Gzip 与 ETag。审核通过类写操作返回 202 + Location 指向状态查询接口。",
+    "contact": {
+      "name": "广州新奥营业厅"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://wbapp-nsiy9rtoyypi0fd5r9q1kj.app.workbuddy.host/api/v1",
+      "description": "生产环境"
+    },
+    {
+      "url": "http://localhost:8080/api/v1",
+      "description": "本地联调"
+    }
+  ],
+  "tags": [
+    {
+      "name": "公共",
+      "description": "身份、字典与配置"
+    },
+    {
+      "name": "用户端",
+      "description": "员工视角：我的看板、业绩提交、状态查看、我的排班"
+    },
+    {
+      "name": "管理员端",
+      "description": "管理视角：排班、业绩、指标、角色与审计"
+    }
+  ],
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ],
+  "paths": {
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "公共"
+        ],
+        "summary": "获取当前登录用户档案与角色",
+        "description": "前端据此决定进入用户端或管理员端；role=2 且 status=1 时展示管理员入口。与 hall_admin 白名单以 role 为准，双写保持一致。",
+        "operationId": "getCurrentUser",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponseBase"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/UserProfileVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          }
+        }
+      }
+    },
+    "/dictionaries/halls": {
+      "get": {
+        "tags": [
+          "公共"
+        ],
+        "summary": "营业厅字典",
+        "description": "返回曙光路/狮岭/凤凰南三厅编码、名称与厅目标；用于排班厅别下拉与 F 分口径说明。",
+        "operationId": "listHalls",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponseBase"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/HallVO"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/dictionaries/perf-items": {
+      "get": {
+        "tags": [
+          "公共"
+        ],
+        "summary": "十一项业绩字段字典",
+        "description": "前端表单与后端校验共用同一份字段清单，避免前后端字段漂移；顺序与 hall_daily_perf 列顺序一致。",
+        "operationId": "listPerfItems",
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponseBase"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/PerfItemVO"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/me/dashboard": {
+      "get": {
+        "tags": [
+          "用户端"
+        ],
+        "summary": "我的看板汇总",
+        "description": "只读。复用现有 F 分与排名计算结果，不重新实现公式；指标取 hall_monthly_target 已通过数据。",
+        "operationId": "getMyDashboard",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month",
+                "quarter",
+                "half",
+                "all"
+              ],
+              "example": "month"
+            },
+            "description": "统计期间，默认 month"
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "example": 2026
+            },
+            "description": "指标年度"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponseBase"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/DashboardVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/me/schedules": {
+      "get": {
+        "tags": [
+          "用户端"
+        ],
+        "summary": "我的排班列表",
+        "description": "仅返回当前登录主体绑定员工的排班，且只展示 submit_status=2 已通过记录；不暴露全员数据。",
+        "operationId": "listMySchedules",
+        "parameters": [
+          {
+            "name": "start_date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-12-01"
+            }
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-12-31"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/SizeParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponseBase"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/ScheduleListVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/me/perf-submissions": {
+      "get": {
+        "tags": [
+          "用户端"
+        ],
+        "summary": "我的业绩提交列表",
+        "description": "支持按日期区间与状态筛选；仅当前用户自己的记录。",
+        "operationId": "listMyPerfSubmissions",
+        "parameters": [
+          {
+            "name": "work_date_from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-12-01"
+            }
+          },
+          {
+            "name": "work_date_to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-12-31"
+            }
+          },
+          {
+            "name": "submit_status",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1,
+                2,
+                3
+              ]
+            },
+            "description": "0-草稿 1-待审核 2-已通过 3-已驳回"
+          },
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/SizeParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponseBase"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PerfSubmissionListVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "用户端"
+        ],
+        "summary": "提交每日业绩",
+        "description": "同人同日唯一。submit=true 直接进入待审核；否则存草稿。raw_total 服务端重算并校验，偏差 > 0.01 返回 400。审核通过前不影响看板数据。",
+        "operationId": "createMyPerfSubmission",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestIdHeader"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PerfSubmissionCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponseBase"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PerfSubmissionVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "409": {
+            "description": "同人同日已存在提交",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "code": 30003,
+                  "message": "该日期已存在业绩提交，请编辑原记录",
+                  "data": null,
+                  "traceId": "7f3a..."
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/me/perf-submissions/{submission_id}": {
+      "get": {
+        "tags": [
+          "用户端"
+        ],
+        "summary": "业绩提交详情",
+        "description": "返回状态时间线与审核意见；仅本人可见。",
+        "operationId": "getMyPerfSubmission",
+        "parameters": [
+          {
+            "name": "submission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "example": 1001
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponseBase"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PerfSubmissionVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "用户端"
+        ],
+        "summary": "修改业绩提交",
+        "description": "仅 submit_status 为 0-草稿 或 3-已驳回 时可改；改动后重新提交需再次审核。已通过记录锁定，用户不可修改。",
+        "operationId": "updateMyPerfSubmission",
+        "parameters": [
+          {
+            "name": "submission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/RequestIdHeader"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PerfSubmissionCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "更新成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseBase"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/me/perf-submissions/{submission_id}/withdraw": {
+      "post": {
+        "tags": [
+          "用户端"
+        ],
+        "summary": "撤回待审核提交",
+        "description": "状态 1-待审核 -> 0-草稿；仅提交人本人可操作。",
+        "operationId": "withdrawMyPerfSubmission",
+        "parameters": [
+          {
+            "name": "submission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "撤回成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseBase"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/admin/employees": {
+      "get": {
+        "tags": [
+          "管理员端"
+        ],
+        "summary": "员工列表",
+        "description": "仅 role=2 管理员可访问；支持按 side/status/q 筛选。",
+        "operationId": "listEmployees",
+        "parameters": [
+          {
+            "name": "side",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "营业员端",
+                "导购端"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/SearchParam"
+          },
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/SizeParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponseBase"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/EmployeeListVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "管理员端"
+        ],
+        "summary": "新增员工",
+        "description": "person_name 全库唯一（含软删记录由应用层校验）；创建后可在用户档案中绑定登录主体。",
+        "operationId": "createEmployee",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmployeeCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponseBase"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/EmployeeVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/admin/employees/{employee_id}": {
+      "put": {
+        "tags": [
+          "管理员端"
+        ],
+        "summary": "修改员工",
+        "operationId": "updateEmployee",
+        "parameters": [
+          {
+            "name": "employee_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmployeeCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "更新成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseBase"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "管理员端"
+        ],
+        "summary": "软删除员工",
+        "description": "逻辑删除；存在未审核提交时拒绝删除，需先处理再删除。",
+        "operationId": "deleteEmployee",
+        "parameters": [
+          {
+            "name": "employee_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseBase"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "存在未处理业务数据",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/schedules": {
+      "get": {
+        "tags": [
+          "管理员端"
+        ],
+        "summary": "全员排班表查询",
+        "description": "支持日期区间、营业厅、人员、状态筛选；排序默认 work_date 升序。",
+        "operationId": "listSchedules",
+        "parameters": [
+          {
+            "name": "start_date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-12-01"
+            }
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-12-31"
+            }
+          },
+          {
+            "name": "hall_code",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SGL",
+                "SL",
+                "FHN"
+              ]
+            }
+          },
+          {
+            "name": "employee_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "submit_status",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1,
+                2,
+                3
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/SizeParam"
+          },
+          {
+            "$ref": "#/components/parameters/SortParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponseBase"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/ScheduleListVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "管理员端"
+        ],
+        "summary": "新增排班",
+        "description": "同人同日唯一；hall_code 必须在营业厅字典中存在；attendance_status=1 时 shift_code 不可为休息。",
+        "operationId": "createSchedule",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponseBase"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/ScheduleVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/admin/schedules/batch": {
+      "post": {
+        "tags": [
+          "管理员端"
+        ],
+        "summary": "批量提交排班",
+        "description": "单次最多 500 行；服务端按 work_date+employee_id 去重后整批写入，任一行校验失败整批回滚；异步返回 202 + Location。",
+        "operationId": "batchCreateSchedules",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleBatchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "已受理",
+            "headers": {
+              "Location": {
+                "description": "批次状态查询地址",
+                "schema": {
+                  "type": "string",
+                  "example": "/api/v1/admin/schedules/batches/9001"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseBase"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          }
+        }
+      }
+    },
+    "/admin/schedules/{schedule_id}": {
+      "put": {
+        "tags": [
+          "管理员端"
+        ],
+        "summary": "修改排班",
+        "operationId": "updateSchedule",
+        "parameters": [
+          {
+            "name": "schedule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "更新成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseBase"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "管理员端"
+        ],
+        "summary": "软删除排班",
+        "description": "逻辑删除；同步写入 hall_operation_logs，记录删除前快照。",
+        "operationId": "deleteSchedule",
+        "parameters": [
+          {
+            "name": "schedule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseBase"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/schedules/{schedule_id}/review": {
+      "post": {
+        "tags": [
+          "管理员端"
+        ],
+        "summary": "审核排班",
+        "description": "submit_status 1 -> 2 或 3；驳回时 review_remark 必填；通过后用户端可见。",
+        "operationId": "reviewSchedule",
+        "parameters": [
+          {
+            "name": "schedule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/RequestIdHeader"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "审核完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseBase"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/admin/perf-submissions": {
+      "get": {
+        "tags": [
+          "管理员端"
+        ],
+        "summary": "业绩提交审核列表",
+        "description": "可按状态/日期/人员筛选；默认展示 submit_status=1 待审核。",
+        "operationId": "listPerfSubmissionsForReview",
+        "parameters": [
+          {
+            "name": "submit_status",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "default": 1
+            }
+          },
+          {
+            "name": "work_date_from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "work_date_to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/SearchParam"
+          },
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/SizeParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponseBase"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PerfSubmissionListVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "管理员端"
+        ],
+        "summary": "管理员代录业绩",
+        "description": "管理员录入历史或补录业绩，写入提交表并直接进入待审核，审核通过后同步 hall_daily_perf；与用户提交使用同一校验规则。",
+        "operationId": "adminCreatePerfSubmission",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PerfSubmissionCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponseBase"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/PerfSubmissionVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/admin/perf-submissions/{submission_id}/review": {
+      "post": {
+        "tags": [
+          "管理员端"
+        ],
+        "summary": "审核业绩提交",
+        "description": "核心难点：通过后必须在一个数据库事务内完成 submission 状态更新、hall_daily_perf UPSERT、hall_change_log 字段级留痕、hall_operation_logs 审计；失败整体回滚。通过后在看板端立即生效。",
+        "operationId": "reviewPerfSubmission",
+        "parameters": [
+          {
+            "name": "submission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/RequestIdHeader"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "审核完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseBase"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "409": {
+            "description": "记录已被其他管理员处理",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/daily-perf": {
+      "get": {
+        "tags": [
+          "管理员端"
+        ],
+        "summary": "查询已生效业绩宽表",
+        "description": "直接读取现有 hall_daily_perf，供管理员核对看板数据与提交数据是否一致。",
+        "operationId": "listDailyPerf",
+        "parameters": [
+          {
+            "name": "work_date_from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "work_date_to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/SearchParam"
+          },
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/SizeParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponseBase"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/DailyPerfListVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/monthly-targets": {
+      "get": {
+        "tags": [
+          "管理员端"
+        ],
+        "summary": "月度指标列表",
+        "description": "读取 hall_monthly_target；看板指标口径不变。",
+        "operationId": "listMonthlyTargets",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "example": 2026
+            }
+          },
+          {
+            "name": "month",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            }
+          },
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/SizeParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponseBase"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/MonthlyTargetListVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "管理员端"
+        ],
+        "summary": "新增/覆盖月度指标",
+        "description": "同人同年月唯一；建议通过 hall_target_submissions 审核后同步调用本接口写入，避免指标口径漂移。",
+        "operationId": "createMonthlyTarget",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MonthlyTargetCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "创建成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseBase"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          }
+        }
+      }
+    },
+    "/admin/monthly-targets/{target_id}": {
+      "put": {
+        "tags": [
+          "管理员端"
+        ],
+        "summary": "修改月度指标",
+        "operationId": "updateMonthlyTarget",
+        "parameters": [
+          {
+            "name": "target_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MonthlyTargetCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "更新成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseBase"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "管理员端"
+        ],
+        "summary": "软删除月度指标",
+        "operationId": "deleteMonthlyTarget",
+        "parameters": [
+          {
+            "name": "target_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "删除成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseBase"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/target-submissions": {
+      "get": {
+        "tags": [
+          "管理员端"
+        ],
+        "summary": "指标变更提交列表",
+        "operationId": "listTargetSubmissions",
+        "parameters": [
+          {
+            "name": "submit_status",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1,
+                2,
+                3
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/SizeParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponseBase"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/TargetSubmissionListVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/target-submissions/{submission_id}/review": {
+      "post": {
+        "tags": [
+          "管理员端"
+        ],
+        "summary": "审核指标变更",
+        "description": "通过后事务同步 hall_monthly_target 并写审计日志。",
+        "operationId": "reviewTargetSubmission",
+        "parameters": [
+          {
+            "name": "submission_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "审核完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseBase"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/users/{user_id}/role": {
+      "put": {
+        "tags": [
+          "管理员端"
+        ],
+        "summary": "授予或取消管理员角色",
+        "description": "关键操作：必须二次确认；同步更新 hall_user_profiles.role 与 hall_admin 白名单；操作人不能取消自己的管理员角色。",
+        "operationId": "updateUserRole",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "usr_123"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "更新成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseBase"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/admin/operation-logs": {
+      "get": {
+        "tags": [
+          "管理员端"
+        ],
+        "summary": "操作审计日志",
+        "description": "记录所有管理员关键操作与字段级变更；支持 action_code / 操作人 / 时间区间筛选。",
+        "operationId": "listOperationLogs",
+        "parameters": [
+          {
+            "name": "action_code",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "example": "perf.review"
+            }
+          },
+          {
+            "name": "operator_user_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "start_date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "end_date",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/SizeParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/ApiResponseBase"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/OperationLogListVO"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/config/schedule-link": {
+      "get": {
+        "tags": [
+          "Config"
+        ],
+        "summary": "查询排班关联强制开关",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "integer"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "require_schedule_link": {
+                          "type": "boolean",
+                          "example": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Config"
+        ],
+        "summary": "管理员修改排班关联强制开关",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "require_schedule_link"
+                ],
+                "properties": {
+                  "require_schedule_link": {
+                    "type": "boolean",
+                    "example": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ok"
+          },
+          "403": {
+            "description": "非管理员"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "WorkBuddy 登录态换取的业务 JWT"
+      }
+    },
+    "parameters": {
+      "PageParam": {
+        "name": "page",
+        "in": "query",
+        "required": false,
+        "description": "页码，从 1 开始",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        }
+      },
+      "SizeParam": {
+        "name": "size",
+        "in": "query",
+        "required": false,
+        "description": "每页条数，默认 20，上限 100",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        }
+      },
+      "SortParam": {
+        "name": "sort",
+        "in": "query",
+        "required": false,
+        "description": "排序：+ 升序、- 降序，如 -work_date,+person_name",
+        "schema": {
+          "type": "string",
+          "example": "-work_date,+person_name"
+        }
+      },
+      "SearchParam": {
+        "name": "q",
+        "in": "query",
+        "required": false,
+        "description": "姓名/工号模糊搜索",
+        "schema": {
+          "type": "string",
+          "example": "卢好意"
+        }
+      },
+      "RequestIdHeader": {
+        "name": "X-Request-Id",
+        "in": "header",
+        "required": false,
+        "description": "防重放请求 ID（UUID），服务端缓存 5 分钟",
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "参数校验失败",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": 400,
+              "message": "insurance 必须为非负且不超过两位小数",
+              "data": null,
+              "traceId": "7f3a..."
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "未认证",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": 401,
+              "message": "未登录或登录态失效",
+              "data": null,
+              "traceId": "7f3a..."
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "无权限（非管理员访问管理端）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": 403,
+              "message": "需要管理员角色",
+              "data": null,
+              "traceId": "7f3a..."
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "资源不存在",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "code": 404,
+              "message": "提交记录不存在",
+              "data": null,
+              "traceId": "7f3a..."
+            }
+          }
+        }
+      },
+      "TooManyRequests": {
+        "description": "触发限流（60 次/分钟）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "ServerError": {
+        "description": "服务器内部错误（不暴露详情）",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "ApiResponseBase": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "traceId"
+        ],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "业务错误码，0 成功",
+            "example": 0
+          },
+          "message": {
+            "type": "string",
+            "description": "结果描述",
+            "example": "success"
+          },
+          "data": {
+            "description": "业务数据，各接口覆盖定义"
+          },
+          "traceId": {
+            "type": "string",
+            "description": "链路追踪 ID",
+            "example": "7f3a9c2e-5b10-4f7a-9d2c-1a8e6f4b0c11"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data",
+          "traceId"
+        ],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "example": 30003
+          },
+          "message": {
+            "type": "string",
+            "example": "该日期已存在业绩提交"
+          },
+          "data": {
+            "nullable": true,
+            "example": null
+          },
+          "traceId": {
+            "type": "string",
+            "example": "7f3a9c2e-5b10-4f7a-9d2c-1a8e6f4b0c11"
+          }
+        }
+      },
+      "Pagination": {
+        "type": "object",
+        "description": "分页元信息",
+        "required": [
+          "page",
+          "size",
+          "total",
+          "totalPages"
+        ],
+        "properties": {
+          "page": {
+            "type": "integer",
+            "example": 1
+          },
+          "size": {
+            "type": "integer",
+            "example": 20
+          },
+          "total": {
+            "type": "integer",
+            "example": 137
+          },
+          "totalPages": {
+            "type": "integer",
+            "example": 7
+          }
+        }
+      },
+      "UserProfileVO": {
+        "type": "object",
+        "description": "当前用户档案；role 决定双端权限边界",
+        "required": [
+          "user_id",
+          "role",
+          "status"
+        ],
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "description": "登录主体 ID",
+            "example": "usr_123"
+          },
+          "employee_id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "description": "绑定员工 ID",
+            "example": 12
+          },
+          "person_name": {
+            "type": "string",
+            "description": "姓名",
+            "example": "卢好意"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "营业员端",
+              "导购端"
+            ],
+            "example": "导购端"
+          },
+          "role": {
+            "type": "integer",
+            "description": "1-普通用户(用户端), 2-管理员(管理员端)",
+            "enum": [
+              1,
+              2
+            ],
+            "example": 1
+          },
+          "status": {
+            "type": "integer",
+            "description": "0-禁用, 1-启用",
+            "enum": [
+              0,
+              1
+            ],
+            "example": 1
+          },
+          "permissions": {
+            "type": "array",
+            "description": "权限码列表",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "me.dashboard.read",
+              "me.perf.submit"
+            ]
+          }
+        }
+      },
+      "HallVO": {
+        "type": "object",
+        "required": [
+          "hall_code",
+          "hall_name"
+        ],
+        "properties": {
+          "hall_code": {
+            "type": "string",
+            "enum": [
+              "SGL",
+              "SL",
+              "FHN"
+            ],
+            "description": "厅编码",
+            "example": "FHN"
+          },
+          "hall_name": {
+            "type": "string",
+            "description": "厅名称",
+            "example": "凤凰南"
+          },
+          "target_amount": {
+            "type": "number",
+            "format": "decimal",
+            "description": "厅目标金额",
+            "example": 17000.0
+          },
+          "status": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "example": 1
+          },
+          "column65_value": {
+            "type": "string",
+            "nullable": true,
+            "description": "个人每日表第65列原值",
+            "example": "凤凰南"
+          }
+        }
+      },
+      "PerfItemVO": {
+        "type": "object",
+        "required": [
+          "field_name",
+          "label"
+        ],
+        "properties": {
+          "field_name": {
+            "type": "string",
+            "description": "统一字段名，与数据库列同名",
+            "example": "insurance"
+          },
+          "label": {
+            "type": "string",
+            "description": "中文名",
+            "example": "保险"
+          },
+          "big4": {
+            "type": "string",
+            "description": "所属四大类",
+            "example": "保险产品"
+          }
+        }
+      },
+      "DashboardVO": {
+        "type": "object",
+        "description": "我的看板汇总，全部只读",
+        "properties": {
+          "person_name": {
+            "type": "string",
+            "example": "卢好意"
+          },
+          "side": {
+            "type": "string",
+            "example": "导购端"
+          },
+          "period": {
+            "type": "string",
+            "example": "month"
+          },
+          "total_perf": {
+            "type": "number",
+            "format": "decimal",
+            "description": "期间总业绩",
+            "example": 58231.5
+          },
+          "target": {
+            "type": "number",
+            "format": "decimal",
+            "description": "期间指标",
+            "example": 60000.0
+          },
+          "completion_rate": {
+            "type": "number",
+            "format": "decimal",
+            "description": "完成率，保留 4 位小数",
+            "example": 0.9705
+          },
+          "fair_score": {
+            "type": "number",
+            "format": "decimal",
+            "description": "F 分，只读复用现有公式",
+            "example": 48.72
+          },
+          "rank": {
+            "type": "integer",
+            "description": "同侪名次",
+            "example": 3
+          },
+          "attendance_days": {
+            "type": "integer",
+            "description": "期间出勤人日",
+            "example": 19
+          },
+          "pending_submission_count": {
+            "type": "integer",
+            "description": "待审核提交数",
+            "example": 2
+          }
+        }
+      },
+      "ScheduleVO": {
+        "type": "object",
+        "description": "排班记录；前端数据模型与本结构同名同类型",
+        "required": [
+          "id",
+          "work_date",
+          "employee_id",
+          "hall_code"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 1001
+          },
+          "work_date": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-08"
+          },
+          "employee_id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 12
+          },
+          "person_name": {
+            "type": "string",
+            "example": "卢好意"
+          },
+          "side": {
+            "type": "string",
+            "example": "导购端"
+          },
+          "hall_code": {
+            "type": "string",
+            "enum": [
+              "SGL",
+              "SL",
+              "FHN"
+            ],
+            "example": "FHN"
+          },
+          "hall_name": {
+            "type": "string",
+            "example": "凤凰南"
+          },
+          "shift_code": {
+            "type": "string",
+            "enum": [
+              "早班",
+              "晚班",
+              "全天",
+              "休息"
+            ],
+            "example": "全天"
+          },
+          "attendance_status": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "0-休息, 1-出勤",
+            "example": 1
+          },
+          "submit_status": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "example": 2
+          },
+          "submitter_user_id": {
+            "type": "string",
+            "nullable": true,
+            "example": "usr_123"
+          },
+          "reviewer_user_id": {
+            "type": "string",
+            "nullable": true,
+            "example": "usr_999"
+          },
+          "reviewed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "example": "2026-12-09T10:22:00+08:00"
+          },
+          "source": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3
+            ],
+            "example": 2
+          },
+          "remark": {
+            "type": "string",
+            "nullable": true,
+            "example": "与当月排班表一致"
+          },
+          "plan_date": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "生成排班当天",
+            "example": "2026-12-10"
+          },
+          "column65_value": {
+            "type": "string",
+            "nullable": true,
+            "description": "第65列当班营业厅原值",
+            "example": "凤凰南"
+          },
+          "updated_by": {
+            "type": "string",
+            "nullable": true,
+            "description": "最近修改人登录 ID",
+            "example": "usr_admin"
+          }
+        }
+      },
+      "ScheduleCreateRequest": {
+        "type": "object",
+        "required": [
+          "work_date",
+          "employee_id",
+          "hall_code",
+          "shift_code",
+          "attendance_status"
+        ],
+        "properties": {
+          "work_date": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD，业务期内",
+            "example": "2026-12-08"
+          },
+          "employee_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "必须存在且在职",
+            "example": 12
+          },
+          "hall_code": {
+            "type": "string",
+            "enum": [
+              "SGL",
+              "SL",
+              "FHN"
+            ],
+            "example": "FHN"
+          },
+          "shift_code": {
+            "type": "string",
+            "enum": [
+              "早班",
+              "晚班",
+              "全天",
+              "休息"
+            ],
+            "example": "全天"
+          },
+          "attendance_status": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "出勤状态，0-休息 1-出勤",
+            "example": 1
+          },
+          "submit_status": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "description": "0-草稿 1-直接待审核，默认 0",
+            "example": 1
+          },
+          "remark": {
+            "type": "string",
+            "maxLength": 255,
+            "example": "调休"
+          }
+        }
+      },
+      "ScheduleBatchRequest": {
+        "type": "object",
+        "required": [
+          "items",
+          "submit"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "maxItems": 500,
+            "description": "排班行数组",
+            "items": {
+              "$ref": "#/components/schemas/ScheduleCreateRequest"
+            }
+          },
+          "submit": {
+            "type": "boolean",
+            "description": "true 表示整批提交审核",
+            "example": true
+          }
+        }
+      },
+      "ScheduleListVO": {
+        "type": "object",
+        "required": [
+          "list",
+          "pagination"
+        ],
+        "properties": {
+          "list": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScheduleVO"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        }
+      },
+      "PerfSubmissionVO": {
+        "type": "object",
+        "description": "业绩提交；11 项字段与数据库、前端表单完全同名",
+        "required": [
+          "id",
+          "work_date",
+          "employee_id",
+          "submit_status",
+          "raw_total"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 2001
+          },
+          "work_date": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-08"
+          },
+          "employee_id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 12
+          },
+          "person_name": {
+            "type": "string",
+            "example": "卢好意"
+          },
+          "side": {
+            "type": "string",
+            "example": "导购端"
+          },
+          "insurance": {
+            "type": "number",
+            "format": "decimal",
+            "example": 1520.0
+          },
+          "self_valve": {
+            "type": "number",
+            "format": "decimal",
+            "example": 256.0
+          },
+          "ai_valve": {
+            "type": "number",
+            "format": "decimal",
+            "example": 0
+          },
+          "gas_alarm": {
+            "type": "number",
+            "format": "decimal",
+            "example": 0
+          },
+          "buried_pipe": {
+            "type": "number",
+            "format": "decimal",
+            "example": 0
+          },
+          "bluetooth_card": {
+            "type": "number",
+            "format": "decimal",
+            "example": 0
+          },
+          "eco_midea": {
+            "type": "number",
+            "format": "decimal",
+            "example": 0
+          },
+          "insulation_head": {
+            "type": "number",
+            "format": "decimal",
+            "example": 0
+          },
+          "geruite": {
+            "type": "number",
+            "format": "decimal",
+            "example": 3100.0
+          },
+          "e_guard": {
+            "type": "number",
+            "format": "decimal",
+            "example": 0
+          },
+          "eco_opai": {
+            "type": "number",
+            "format": "decimal",
+            "example": 0
+          },
+          "raw_total": {
+            "type": "number",
+            "format": "decimal",
+            "description": "11 项之和",
+            "example": 4876.0
+          },
+          "submit_status": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "description": "0-草稿 1-待审核 2-已通过 3-已驳回",
+            "example": 1
+          },
+          "submitter_user_id": {
+            "type": "string",
+            "nullable": true,
+            "example": "usr_123"
+          },
+          "submitted_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "reviewer_user_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "reviewed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "review_remark": {
+            "type": "string",
+            "nullable": true,
+            "example": "数量有误，请核对"
+          },
+          "source": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3
+            ],
+            "example": 1
+          },
+          "schedule_id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "关联排班 ID",
+            "example": 1024
+          },
+          "hall_code": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "SGL",
+              "SL",
+              "FHN"
+            ],
+            "example": "FHN"
+          },
+          "hall_name": {
+            "type": "string",
+            "nullable": true,
+            "example": "凤凰南"
+          },
+          "schedule_link_status": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2
+            ],
+            "description": "0未关联/1自动关联/2管理员修正",
+            "example": 1
+          }
+        }
+      },
+      "PerfSubmissionCreateRequest": {
+        "type": "object",
+        "required": [
+          "work_date",
+          "insurance",
+          "self_valve",
+          "ai_valve",
+          "gas_alarm",
+          "buried_pipe",
+          "bluetooth_card",
+          "eco_midea",
+          "insulation_head",
+          "geruite",
+          "e_guard",
+          "eco_opai"
+        ],
+        "properties": {
+          "work_date": {
+            "type": "string",
+            "format": "date",
+            "description": "YYYY-MM-DD；同人同日唯一，范围 2026-01-01 ~ 2026-12-31",
+            "example": "2026-12-08"
+          },
+          "employee_id": {
+            "type": "integer",
+            "format": "int64",
+            "description": "管理员代录时必填；用户端提交时由登录身份推导，无需传入",
+            "example": 12
+          },
+          "person_name": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "管理员代录时可与 employee_id 二选一，需与员工档案逐字一致",
+            "example": "卢好意"
+          },
+          "insurance": {
+            "type": "number",
+            "format": "decimal",
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "description": "保险，非负，最多两位小数",
+            "example": 1520.0
+          },
+          "self_valve": {
+            "type": "number",
+            "format": "decimal",
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "example": 256.0
+          },
+          "ai_valve": {
+            "type": "number",
+            "format": "decimal",
+            "minimum": 0,
+            "multipleOf": 0.01,
+            "example": 0
+          },
+          "gas_alarm": {
+            "type": "number",
+            "format": "decimal",
+            "minimum": 0,
+            "example": 0
+          },
+          "buried_pipe": {
+            "type": "number",
+            "format": "decimal",
+            "minimum": 0,
+            "example": 0
+          },
+          "bluetooth_card": {
+            "type": "number",
+            "format": "decimal",
+            "minimum": 0,
+            "example": 0
+          },
+          "eco_midea": {
+            "type": "number",
+            "format": "decimal",
+            "example": 0
+          },
+          "insulation_head": {
+            "type": "number",
+            "format": "decimal",
+            "example": 0
+          },
+          "geruite": {
+            "type": "number",
+            "format": "decimal",
+            "example": 3100.0
+          },
+          "e_guard": {
+            "type": "number",
+            "format": "decimal",
+            "example": 0
+          },
+          "eco_opai": {
+            "type": "number",
+            "format": "decimal",
+            "example": 0
+          },
+          "submit": {
+            "type": "boolean",
+            "description": "true-提交待审核, false-存草稿，默认 false",
+            "example": true
+          },
+          "remark": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "备注",
+            "example": "12月8日导购业绩"
+          },
+          "require_schedule_link": {
+            "type": "boolean",
+            "description": "本次提交是否按管理员设置强制关联当日排班",
+            "example": true
+          }
+        }
+      },
+      "PerfSubmissionListVO": {
+        "type": "object",
+        "required": [
+          "list",
+          "pagination"
+        ],
+        "properties": {
+          "list": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PerfSubmissionVO"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        }
+      },
+      "EmployeeVO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 12
+          },
+          "employee_no": {
+            "type": "string",
+            "example": "GZXA0012"
+          },
+          "person_name": {
+            "type": "string",
+            "example": "卢好意"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "营业员端",
+              "导购端"
+            ],
+            "example": "导购端"
+          },
+          "default_hall_code": {
+            "type": "string",
+            "nullable": true,
+            "example": "FHN"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "example": "13800138000"
+          },
+          "status": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "example": 1
+          }
+        }
+      },
+      "EmployeeCreateRequest": {
+        "type": "object",
+        "required": [
+          "employee_no",
+          "person_name",
+          "side"
+        ],
+        "properties": {
+          "employee_no": {
+            "type": "string",
+            "maxLength": 32,
+            "example": "GZXA0012"
+          },
+          "person_name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 64,
+            "example": "卢好意"
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "营业员端",
+              "导购端"
+            ]
+          },
+          "default_hall_code": {
+            "type": "string",
+            "enum": [
+              "SGL",
+              "SL",
+              "FHN"
+            ],
+            "nullable": true
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^1[3-9]\\d{9}$",
+            "nullable": true,
+            "example": "13800138000"
+          },
+          "status": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ],
+            "default": 1
+          }
+        }
+      },
+      "EmployeeListVO": {
+        "type": "object",
+        "required": [
+          "list",
+          "pagination"
+        ],
+        "properties": {
+          "list": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmployeeVO"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        }
+      },
+      "DailyPerfVO": {
+        "type": "object",
+        "description": "已生效业绩宽表记录",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 3001
+          },
+          "work_date": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-08"
+          },
+          "person_name": {
+            "type": "string",
+            "example": "卢好意"
+          },
+          "side": {
+            "type": "string",
+            "example": "导购端"
+          },
+          "insurance": {
+            "type": "number",
+            "example": 1520.0
+          },
+          "raw_total": {
+            "type": "number",
+            "example": 4876.0
+          }
+        }
+      },
+      "DailyPerfListVO": {
+        "type": "object",
+        "properties": {
+          "list": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DailyPerfVO"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        }
+      },
+      "MonthlyTargetVO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 4001
+          },
+          "person_name": {
+            "type": "string",
+            "example": "卢好意"
+          },
+          "year": {
+            "type": "integer",
+            "example": 2026
+          },
+          "month": {
+            "type": "integer",
+            "example": 12
+          },
+          "target": {
+            "type": "number",
+            "format": "decimal",
+            "example": 60000.0
+          }
+        }
+      },
+      "MonthlyTargetCreateRequest": {
+        "type": "object",
+        "required": [
+          "person_name",
+          "year",
+          "month",
+          "target"
+        ],
+        "properties": {
+          "person_name": {
+            "type": "string",
+            "example": "卢好意"
+          },
+          "year": {
+            "type": "integer",
+            "minimum": 2026,
+            "maximum": 2100,
+            "example": 2026
+          },
+          "month": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "example": 12
+          },
+          "target": {
+            "type": "number",
+            "format": "decimal",
+            "exclusiveMinimum": 0,
+            "maximum": 10000000,
+            "example": 60000.0
+          }
+        }
+      },
+      "MonthlyTargetListVO": {
+        "type": "object",
+        "properties": {
+          "list": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonthlyTargetVO"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        }
+      },
+      "TargetSubmissionVO": {
+        "type": "object",
+        "description": "指标变更提交",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 5001
+          },
+          "year": {
+            "type": "integer",
+            "example": 2026
+          },
+          "month": {
+            "type": "integer",
+            "example": 12
+          },
+          "employee_id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 12
+          },
+          "person_name": {
+            "type": "string",
+            "example": "卢好意"
+          },
+          "side": {
+            "type": "string",
+            "example": "导购端"
+          },
+          "target": {
+            "type": "number",
+            "format": "decimal",
+            "example": 62000.0
+          },
+          "submit_status": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "example": 1
+          },
+          "submitter_user_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "submitted_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "reviewer_user_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "reviewed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "review_remark": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "TargetSubmissionListVO": {
+        "type": "object",
+        "properties": {
+          "list": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TargetSubmissionVO"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        }
+      },
+      "ReviewRequest": {
+        "type": "object",
+        "required": [
+          "submit_status"
+        ],
+        "description": "审核动作；submit_status=3 驳回时 review_remark 必填",
+        "properties": {
+          "submit_status": {
+            "type": "integer",
+            "enum": [
+              2,
+              3
+            ],
+            "description": "2-通过, 3-驳回",
+            "example": 2
+          },
+          "review_remark": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "审核意见，驳回必填",
+            "example": "数据已核对"
+          }
+        }
+      },
+      "RoleUpdateRequest": {
+        "type": "object",
+        "required": [
+          "role",
+          "confirm_token"
+        ],
+        "description": "角色变更属于关键操作，需要前端二次确认获取 confirm_token",
+        "properties": {
+          "role": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ],
+            "description": "1-普通用户, 2-管理员",
+            "example": 2
+          },
+          "employee_id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true,
+            "example": 12
+          },
+          "confirm_token": {
+            "type": "string",
+            "description": "二次确认令牌，5 分钟内有效",
+            "example": "ct_9f8e..."
+          }
+        }
+      },
+      "OperationLogVO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 6001
+          },
+          "operator_user_id": {
+            "type": "string",
+            "example": "usr_999"
+          },
+          "operator_name": {
+            "type": "string",
+            "example": "管理员"
+          },
+          "action_code": {
+            "type": "string",
+            "description": "动作码，如 perf.review / schedule.batch / role.update",
+            "example": "perf.review"
+          },
+          "target_type": {
+            "type": "string",
+            "example": "perf_submission"
+          },
+          "target_id": {
+            "type": "integer",
+            "format": "int64",
+            "example": 2001
+          },
+          "detail": {
+            "type": "object",
+            "description": "变更前后值",
+            "example": {
+              "submit_status": [
+                1,
+                2
+              ]
+            }
+          },
+          "client_ip": {
+            "type": "string",
+            "example": "10.0.0.8"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-09T10:22:00+08:00"
+          }
+        }
+      },
+      "OperationLogListVO": {
+        "type": "object",
+        "properties": {
+          "list": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationLogVO"
+            }
+          },
+          "pagination": {
+            "$ref": "#/components/schemas/Pagination"
+          }
+        }
+      }
+    }
+  }
+}

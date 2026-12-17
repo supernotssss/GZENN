@@ -1,0 +1,21 @@
+{
+  "name": "guangzhou-xinao-hall-efficiency-dashboard",
+  "version": "3.0.0",
+  "private": true,
+  "description": "广州新奥 · 营业厅劳效看板（多页面静态前端 + 单端口后端 + Excel→云数据库工具链）",
+  "scripts": {
+    "start": "node server/server.js",
+    "start:static": "python -m http.server 8799 --bind 127.0.0.1",
+    "build": "python build_pages.py",
+    "patch:master": "python patch_master3.py",
+    "check": "node _check/check.js",
+    "check:schedule": "node _check/check_schedule.js",
+    "check:admin": "node _check/check_admin.js",
+    "verify": "node _check/check.js && node _check/check_schedule.js && node _check/check_admin.js",
+    "import:excel": "node tools/import_excel_to_db.js",
+    "verify:excel": "node tools/verify_excel_vs_db.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
