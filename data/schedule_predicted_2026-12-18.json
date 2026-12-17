@@ -1,8 +1,8 @@
 {
  "target_date": "2026-12-18",
  "weekday": 4,
- "generated_at": "2026-12-17T15:09:41",
- "source": "_archive/schedule_source.json",
+ "generated_at": "2026-12-17T16:26:44",
+ "source": "_archive/schedule_real.json",
  "basis": {
   "same_weekday_samples": [
    "2026-10-23",
@@ -17,12 +17,57 @@
   "sample_k": 8,
   "reference_day": "2026-12-11",
   "reference_capacity": {
-   "凤凰营业厅": 4,
+   "曙光路营业厅": 5,
    "狮岭营业厅": 3,
-   "曙光路营业厅": 5
+   "凤凰营业厅": 4
   },
+  "reference_c_shift_count": 1,
   "weekend_rule": null,
-  "shift_rule": "源表无班次列：在岗=全天，休息=休息"
+  "c_shift_rule": "C 班由当日公平分最低者承担（tools/daily_fscore.py）",
+  "c_shift_basis": {
+   "fscore_date": "2026-12-16",
+   "rule": "当日公平分最低者上 C 班（优先避开最近 14 天已上过 C 班的人）",
+   "formula": "F = 50 × (0.625×R + 0.375×C) × K（单日口径）",
+   "candidate_f": 40.61,
+   "rank": 2,
+   "candidates": [
+    {
+     "name": "陈丽花",
+     "F": 28.48,
+     "hall": "曙光路"
+    },
+    {
+     "name": "郑珊",
+     "F": 40.61,
+     "hall": "狮岭"
+    },
+    {
+     "name": "谢婉芳",
+     "F": 52.88,
+     "hall": "曙光路"
+    },
+    {
+     "name": "陈嘉文",
+     "F": 53.88,
+     "hall": "曙光路"
+    },
+    {
+     "name": "卢小慧",
+     "F": 59.44,
+     "hall": "狮岭"
+    }
+   ],
+   "recent_c_shift": [
+    "刘凤枚",
+    "卢小慧",
+    "姚凯琳",
+    "张婉珊",
+    "张静霞",
+    "范嘉欣",
+    "谢婉芳",
+    "陈丽花"
+   ]
+  }
  },
  "summary": {
   "on_duty": 12,
@@ -31,10 +76,16 @@
    "曙光路营业厅": 5,
    "狮岭营业厅": 3,
    "凤凰营业厅": 4
+  },
+  "shift_stat": {
+   "全天": 11,
+   "休息": 1,
+   "C": 1
   }
  },
  "rows": [
   {
+   "work_date": "2026-12-18",
    "person_name": "刘凤枚",
    "side": "营业员端",
    "hall_raw": "曙光路营业厅",
@@ -50,11 +101,12 @@
     "曙光路营业厅",
     "曙光路营业厅",
     "曙光路营业厅",
-    "REST",
+    "/",
     "曙光路营业厅"
    ]
   },
   {
+   "work_date": "2026-12-18",
    "person_name": "卢好意",
    "side": "导购端",
    "hall_raw": "曙光路营业厅",
@@ -75,6 +127,7 @@
    ]
   },
   {
+   "work_date": "2026-12-18",
    "person_name": "卢小慧",
    "side": "营业员端",
    "hall_raw": "狮岭营业厅",
@@ -89,12 +142,13 @@
     "凤凰营业厅",
     "REST",
     "曙光路营业厅",
-    "REST",
+    "/",
     "狮岭营业厅",
     "狮岭营业厅"
    ]
   },
   {
+   "work_date": "2026-12-18",
    "person_name": "姚凯琳",
    "side": "营业员端",
    "hall_raw": "狮岭营业厅",
@@ -104,7 +158,7 @@
    "attendance_status": 1,
    "confidence": 0.75,
    "samples": [
-    "REST",
+    "/",
     "狮岭营业厅",
     "狮岭营业厅",
     "狮岭营业厅",
@@ -115,6 +169,7 @@
    ]
   },
   {
+   "work_date": "2026-12-18",
    "person_name": "张婉珊",
    "side": "营业员端",
    "hall_raw": "",
@@ -122,12 +177,12 @@
    "hall_name": "",
    "shift_code": "休息",
    "attendance_status": 0,
-   "confidence": 0.62,
+   "confidence": 0.5,
    "samples": [
     "REST",
     "REST",
     "狮岭营业厅",
-    "REST",
+    "/",
     "狮岭营业厅",
     "REST",
     "REST",
@@ -135,6 +190,7 @@
    ]
   },
   {
+   "work_date": "2026-12-18",
    "person_name": "张静霞",
    "side": "营业员端",
    "hall_raw": "凤凰营业厅",
@@ -145,7 +201,7 @@
    "confidence": 0.5,
    "samples": [
     "凤凰营业厅",
-    "REST",
+    "/",
     "凤凰营业厅",
     "REST",
     "凤凰营业厅",
@@ -155,6 +211,7 @@
    ]
   },
   {
+   "work_date": "2026-12-18",
    "person_name": "温静欣",
    "side": "导购端",
    "hall_raw": "凤凰营业厅",
@@ -175,6 +232,7 @@
    ]
   },
   {
+   "work_date": "2026-12-18",
    "person_name": "范嘉欣",
    "side": "营业员端",
    "hall_raw": "凤凰营业厅",
@@ -192,6 +250,7 @@
    ]
   },
   {
+   "work_date": "2026-12-18",
    "person_name": "谢婉芳",
    "side": "营业员端",
    "hall_raw": "曙光路营业厅",
@@ -212,12 +271,13 @@
    ]
   },
   {
+   "work_date": "2026-12-18",
    "person_name": "郑珊",
    "side": "营业员端",
    "hall_raw": "狮岭营业厅",
    "hall_code": "SL",
    "hall_name": "狮岭",
-   "shift_code": "全天",
+   "shift_code": "C",
    "attendance_status": 1,
    "confidence": 0.75,
    "samples": [
@@ -232,6 +292,7 @@
    ]
   },
   {
+   "work_date": "2026-12-18",
    "person_name": "陈丽花",
    "side": "营业员端",
    "hall_raw": "曙光路营业厅",
@@ -252,6 +313,7 @@
    ]
   },
   {
+   "work_date": "2026-12-18",
    "person_name": "陈嘉文",
    "side": "营业员端",
    "hall_raw": "曙光路营业厅",
@@ -272,6 +334,7 @@
    ]
   },
   {
+   "work_date": "2026-12-18",
    "person_name": "高韵甜",
    "side": "营业员端",
    "hall_raw": "凤凰营业厅",

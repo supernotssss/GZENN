@@ -1951,11 +1951,17 @@ var DBFROM = (function () {
     } catch (e) { seed = null; }
     if (!seed || !seed.rows || !seed.rows.length) { setMsg('未找到内置排班快照（assets/schedule_seed.json）。', 'err'); return; }
     var people = seed.people || [];
-    setMsg('正在写入云端（' + seed.rows.length + ' 条）…', 'info');
+    /* ⚠️ 只回灌**真实排班**（seed.rows）；系统预测在 seed.predicted_rows，
+       明确排除在云端 hall_schedules 之外（用户裁定：明日排班只是预测，不入真实排班） */
+    var predictCount = (seed.predicted_rows || []).length;
+    var predDays = (seed.meta && seed.meta.predicted_days) || {};
+    var seedRows = seed.rows.filter(function (r) { return !predDays[r[0]]; });
+    setMsg('正在写入云端（' + seedRows.length + ' 条真实排班' +
+      (predictCount ? '；已排除 ' + predictCount + ' 条系统预测' : '') + '）…', 'info');
     var ok = 0, fail = 0, firstErr = '';
     var CH = 200;
-    for (var i = 0; i < seed.rows.length; i += CH) {
-      var chunk = seed.rows.slice(i, i + CH).map(function (r) {
+    for (var i = 0; i < seedRows.length; i += CH) {
+      var chunk = seedRows.slice(i, i + CH).map(function (r) {
         var p = people[r[1]] || {};
         var hallCode = r[2] || '', hallName = r[3] || '';
         return {
@@ -2659,9 +2665,11 @@ var DBFROM = (function () {
   var LS = 'gzxa_portal_state_v1';
   var STATUS = { 0: '草稿', 1: '待审核', 2: '已通过', 3: '已驳回' };
   var SHIFTS = ['全天', '早班', '晚班', '休息'];
+  /* 源表真实班次（保持原样展示，不归并为「全天」）*/
+  var REAL_SHIFTS = ['C', '白云', '白云C', '导购', '培训', '换表', '值班', '政务C', '年假'];
   var SOURCE = { 1: '管理员录入', 2: '批量导入', 3: '用户填报' };
 
-  var state = S.state = { rows: [], days: [], source: 'local', loadedAt: null, error: '', cloudReady: false, seedMeta: null };
+  var state = S.state = { rows: [], predicted: [], days: [], source: 'local', loadedAt: null, error: '', cloudReady: false, seedMeta: null };
   var listeners = [];
   var loading = null;
   var seedCache = null;
@@ -2705,11 +2713,18 @@ var DBFROM = (function () {
   }
   function rowShift(r) {
     var s = String(r.shift_code || '').trim();
-    if (!s) return num(r.attendance_status) === 0 ? '休息' : '全天';
+    if (!s) return num(r.attendance_status) === 0 ? '休' : '全天';
     if (SHIFTS.indexOf(s) >= 0) return s;
+    /* 源表真实班次原样保留：C / 白云 / 导购 / 培训 / 换表 / 值班 … */
+    if (REAL_SHIFTS.indexOf(s) >= 0) return s;
+    if (s === '休') return '休';          // 源表原词，与 Excel 一致
     if (/休/.test(s)) return '休息';
+    if (/白云/.test(s)) return '白云';
+    if (/C$/.test(s)) return 'C';
     if (/早/.test(s)) return '早班';
     if (/晚/.test(s)) return '晚班';
+    if (/培训/.test(s)) return '培训';
+    if (/导购/.test(s)) return '导购';
     return '全天';
   }
   function rowAtt(r) {
@@ -2786,26 +2801,32 @@ var DBFROM = (function () {
     };
   }
 
-  /* 内置源表排班快照（源工作簿「排班表」）：未登录云端且本地无数据时兜底 */
+  /* 内置源表排班快照（源工作簿「排班表」+「保险完成情况」）：未登录云端且本地无数据时兜底
+     · rows          = 真实排班（源表已排，含 C 班/白云/后台任务等真实班次）
+     · predicted_rows = 系统预测的未来排班，**与真实排班严格分离**（不写入云端） */
   function loadSeed() {
     if (seedCache) return Promise.resolve(seedCache);
     if (typeof fetch !== 'function') return Promise.resolve(null);
     return fetch(SEED_URL).then(function (r) { return r && r.ok ? r.json() : null; }).then(function (j) {
       if (!j || !j.rows || !j.rows.length) return null;
       var people = j.people || [];
-      var rows = j.rows.map(function (r) {
-        var p = people[r[1]] || [];
-        return norm({
-          work_date: r[0], person_name: p[0], side: p[1], employee_id: p[3],
-          hall_code: r[2], hall_name: r[3], column65_value: r[3],
-          shift_code: r[4], attendance_status: r[5],
-          submit_status: 2, source: 2, remark: '源表「排班表」导入'
+      function mapRows(list, remark, src) {
+        return (list || []).map(function (r) {
+          var p = people[r[1]] || [];
+          return norm({
+            work_date: r[0], person_name: p[0], side: p[1], employee_id: p[3],
+            hall_code: r[2], hall_name: r[3], column65_value: r[3],
+            shift_code: r[4], attendance_status: r[5],
+            submit_status: 2, source: src, remark: remark
+          });
         });
-      });
+      }
+      var rows = mapRows(j.rows, '源表「排班表」+「保险完成情况」导入', 2);
+      var predicted = mapRows(j.predicted_rows, '系统预测（未写入云端）', 3);
       var days = (j.days || []).map(function (d) {
         return { work_date: d[0], plan_date: d[1], headcount: d[2], status: 1 };
       });
-      seedCache = { rows: rows, days: days, meta: j.meta || {} };
+      seedCache = { rows: rows, predicted: predicted, days: days, meta: j.meta || {} };
       return seedCache;
     }).catch(function () { return null; });
   }
@@ -2821,6 +2842,7 @@ var DBFROM = (function () {
     loading = (async function () {
       var st = state;
       st.error = '';
+      st.predicted = [];
       if (cloudReady()) {
         try {
           var cloud = await loadCloud();
@@ -2847,6 +2869,8 @@ var DBFROM = (function () {
           st.days = seed.days;
           st.source = 'seed';
           st.seedMeta = seed.meta;
+          /* 预测区段：与真实排班分离，仅供「明日排班」参考展示，不写入云端 */
+          st.predicted = seed.predicted || [];
         }
       }
       st.loadedAt = new Date().toISOString();
@@ -2859,13 +2883,28 @@ var DBFROM = (function () {
   S.invalidate = function () { loading = null; return S.load(true); };
 
   /* ---------------- 查询接口 ---------------- */
+  /** 指定日期的排班行：真实排班优先，缺失时回落到预测行 */
   S.rowsByDate = function (date) {
     var d = dstr(date);
+    var real = state.rows.filter(function (r) { return r.work_date === d; });
+    if (real.length) return real;
+    return (state.predicted || []).filter(function (r) { return r.work_date === d; });
+  };
+  /** 仅真实排班行（不含预测） */
+  S.realRowsByDate = function (date) {
+    var d = dstr(date);
     return state.rows.filter(function (r) { return r.work_date === d; });
+  };
+  /** 该日期是否为系统预测排班（无真实排班、仅有预测行） */
+  S.isPredictedDate = function (date) {
+    var d = dstr(date);
+    return !S.realRowsByDate(d).length
+      && (state.predicted || []).some(function (r) { return r.work_date === d; });
   };
   S.dates = function () {
     var seen = {}, out = [];
     state.rows.forEach(function (r) { if (r.work_date && !seen[r.work_date]) { seen[r.work_date] = 1; out.push(r.work_date); } });
+    (state.predicted || []).forEach(function (r) { if (r.work_date && !seen[r.work_date]) { seen[r.work_date] = 1; out.push(r.work_date); } });
     state.days.forEach(function (d) { if (d.work_date && !seen[d.work_date]) { seen[d.work_date] = 1; out.push(d.work_date); } });
     return out.sort();
   };
@@ -2874,7 +2913,10 @@ var DBFROM = (function () {
     return ds.length ? { start: ds[0], end: ds[ds.length - 1] } : { start: null, end: null };
   };
   S.latestDate = function () {
-    var ds = S.dates();
+    /* 只取真实排班的最新日（预测日不计入） */
+    var ds = [];
+    state.rows.forEach(function (r) { if (r.work_date) ds.push(r.work_date); });
+    ds = ds.sort();
     return ds.length ? ds[ds.length - 1] : null;
   };
   S.dayBatch = function (date) {
@@ -2913,7 +2955,9 @@ var DBFROM = (function () {
     if (state.source === 'cloud') return '云端数据库 hall_schedules（实时）';
     if (state.source === 'seed') {
       var w = state.seedMeta && state.seedMeta.window ? state.seedMeta.window.join(' ~ ') : '';
-      return '内置源表排班快照' + (w ? '（' + w + '）' : '');
+      var pc = (state.predicted || []).length;
+      return '内置源表排班快照' + (w ? '（' + w + '）' : '')
+        + (pc ? '｜含 ' + pc + ' 条系统预测（仅参考，未入库）' : '');
     }
     if (state.error) return '本地数据（' + state.error + '）';
     return '本地浏览器数据（未登录云端）';

@@ -354,14 +354,19 @@ HOME_SCHED_INLINE = r'''<script>
   function wd(iso){ var d=new Date(iso+'T00:00:00'); return ['周日','周一','周二','周三','周四','周五','周六'][d.getDay()]; }
   function draw(){
     var t=S.today(), tm=S.tomorrow();
-    /* 今日/明日均未排班时，回退展示「最近数据日」，避免首页出现空卡片 */
+    /* 今日/明日均无**真实排班**时，回退展示「最近数据日」，避免首页出现空卡片
+       （预测行不算真实排班：明日可能是预测，仍需回退到最近真实日） */
     var cols=[['今日',t],['明日',tm]];
-    var hasToday=S.rowsByDate(t).length>0, hasTomorrow=S.rowsByDate(tm).length>0;
+    function realRows(d){
+      if(typeof S.realRowsByDate === 'function') return S.realRowsByDate(d);
+      return S.rowsByDate(d);
+    }
+    var hasToday=realRows(t).length>0, hasTomorrow=realRows(tm).length>0;
     var fallback='';
     if(!hasToday && !hasTomorrow){
       var ds=S.dates().filter(function(d){ return d<=t; });
       var last=ds.length ? ds[ds.length-1] : (S.dates().length ? S.dates().pop() : '');
-      if(last && S.rowsByDate(last).length){
+      if(last && realRows(last).length){
         cols.push(['最近数据日',last]);
         fallback=last;
       }
@@ -482,10 +487,15 @@ SCHEDULE_INLINE = r'''<script>
     return '<span class="sch-pill">草稿</span>';
   }
   function defaultDate(){
+    /* 优先级：今天有真实排班 → 今天；否则最近一个真实排班日；
+       再否则才落到明天的预测排班（仅参考） */
     var t=S.today(), tm=S.tomorrow();
+    if (typeof S.realRowsByDate === 'function' && S.realRowsByDate(t).length) return t;
     if (S.rowsByDate(t).length) return t;
+    var ld=S.latestDate();
+    if (ld) return ld;
     if (S.rowsByDate(tm).length) return tm;
-    return S.latestDate() || t;
+    return t;
   }
   function rowsOf(){
     var rows = S.rowsByDate(cur);
@@ -526,6 +536,8 @@ SCHEDULE_INLINE = r'''<script>
     }).join('');
   }
   function isPredicted(d){
+    /* 权威判定：该日期无真实排班、仅有系统预测行 */
+    if (typeof S.isPredictedDate === 'function') return S.isPredictedDate(d);
     var m = S.state.seedMeta && S.state.seedMeta.predicted_days;
     return !!(m && m[d]);
   }
@@ -580,8 +592,9 @@ SCHEDULE_INLINE = r'''<script>
     var rt = relTag(cur);
     srcBox.innerHTML = '<span class="sch-pill '+(S.state.source==='cloud'?'g':'w')+'">'+esc(S.sourceLabel())+'</span>'+
       '<span>当前日期 '+esc(cur)+' '+esc(wd(cur))+(rt?'（'+esc(rt)+'）':'')+'</span>'+
-      '<span>共 '+S.rowsByDate(cur).length+' 条 · 全量 '+S.state.rows.length+' 条</span>'+
-      (isPredicted(cur)?'<span class="sch-pill w">该日为系统预测排班（规则：同星期几众数 + 容量修正），待管理员确认</span>':'')+
+      '<span>共 '+S.rowsByDate(cur).length+' 条 · 真实 '+S.state.rows.length+' 条'+
+      ((S.state.predicted||[]).length? ' · 预测 '+S.state.predicted.length+' 条':'')+'</span>'+
+      (isPredicted(cur)?'<span class="sch-pill w">该日为系统预测排班（同星期几众数 + 容量修正；C 班按当日公平分最低者），仅供参考、未写入云端真实排班</span>':'')+
       '<a href="index.html">返回首页</a>';
   }
   function bind(){

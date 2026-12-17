@@ -240,11 +240,17 @@ var DBFROM = (function () {
     } catch (e) { seed = null; }
     if (!seed || !seed.rows || !seed.rows.length) { setMsg('未找到内置排班快照（assets/schedule_seed.json）。', 'err'); return; }
     var people = seed.people || [];
-    setMsg('正在写入云端（' + seed.rows.length + ' 条）…', 'info');
+    /* ⚠️ 只回灌**真实排班**（seed.rows）；系统预测在 seed.predicted_rows，
+       明确排除在云端 hall_schedules 之外（用户裁定：明日排班只是预测，不入真实排班） */
+    var predictCount = (seed.predicted_rows || []).length;
+    var predDays = (seed.meta && seed.meta.predicted_days) || {};
+    var seedRows = seed.rows.filter(function (r) { return !predDays[r[0]]; });
+    setMsg('正在写入云端（' + seedRows.length + ' 条真实排班' +
+      (predictCount ? '；已排除 ' + predictCount + ' 条系统预测' : '') + '）…', 'info');
     var ok = 0, fail = 0, firstErr = '';
     var CH = 200;
-    for (var i = 0; i < seed.rows.length; i += CH) {
-      var chunk = seed.rows.slice(i, i + CH).map(function (r) {
+    for (var i = 0; i < seedRows.length; i += CH) {
+      var chunk = seedRows.slice(i, i + CH).map(function (r) {
         var p = people[r[1]] || {};
         var hallCode = r[2] || '', hallName = r[3] || '';
         return {

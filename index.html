@@ -187,14 +187,19 @@
   function wd(iso){ var d=new Date(iso+'T00:00:00'); return ['周日','周一','周二','周三','周四','周五','周六'][d.getDay()]; }
   function draw(){
     var t=S.today(), tm=S.tomorrow();
-    /* 今日/明日均未排班时，回退展示「最近数据日」，避免首页出现空卡片 */
+    /* 今日/明日均无**真实排班**时，回退展示「最近数据日」，避免首页出现空卡片
+       （预测行不算真实排班：明日可能是预测，仍需回退到最近真实日） */
     var cols=[['今日',t],['明日',tm]];
-    var hasToday=S.rowsByDate(t).length>0, hasTomorrow=S.rowsByDate(tm).length>0;
+    function realRows(d){
+      if(typeof S.realRowsByDate === 'function') return S.realRowsByDate(d);
+      return S.rowsByDate(d);
+    }
+    var hasToday=realRows(t).length>0, hasTomorrow=realRows(tm).length>0;
     var fallback='';
     if(!hasToday && !hasTomorrow){
       var ds=S.dates().filter(function(d){ return d<=t; });
       var last=ds.length ? ds[ds.length-1] : (S.dates().length ? S.dates().pop() : '');
-      if(last && S.rowsByDate(last).length){
+      if(last && realRows(last).length){
         cols.push(['最近数据日',last]);
         fallback=last;
       }
